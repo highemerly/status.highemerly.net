@@ -1,9 +1,9 @@
 {
-  "updatedAt": "2026-12-05T02:55:19.812Z",
+  "updatedAt": "2026-12-06T02:20:54.818Z",
   "categories": {
     "handon-club": {
       "version": "5.0.0",
-      "imageTag": "5.0.0-20261203232432",
+      "imageTag": "5.0.0-20261205152148",
       "release": {
         "name": "v5.0.0",
         "tag": "v5.0.0",
@@ -24,8 +24,8 @@
       }
     },
     "hosteka": {
-      "version": "2.1.4",
-      "imageTag": "2.1.4"
+      "version": "2.1.5",
+      "imageTag": "2.1.5"
     },
     "shamezo": {
       "version": "1.7.3",
@@ -39,8 +39,8 @@
       }
     },
     "anypost": {
-      "version": "3.2.1",
-      "imageTag": "3.2.1"
+      "version": "3.2.2",
+      "imageTag": "3.2.2"
     },
     "dominion": {
       "version": "2.13.3",
