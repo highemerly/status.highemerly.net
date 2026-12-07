@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-06T02:20:54.818Z",
+  "updatedAt": "2026-12-07T02:33:51.536Z",
   "categories": {
     "handon-club": {
       "version": "5.0.0",
@@ -24,17 +24,17 @@
       }
     },
     "hosteka": {
-      "version": "2.1.5",
-      "imageTag": "2.1.5"
+      "version": "2.1.6",
+      "imageTag": "2.1.6"
     },
     "shamezo": {
-      "version": "1.7.3",
-      "imageTag": "1.7.3",
+      "version": "1.7.5",
+      "imageTag": "1.7.5",
       "release": {
-        "name": "v1.7.3",
-        "tag": "v1.7.3",
-        "url": "https://github.com/highemerly/movapic-neo/releases/tag/v1.7.3",
-        "publishedAt": "2026-12-04T16:29:41Z",
+        "name": "v1.7.5",
+        "tag": "v1.7.5",
+        "url": "https://github.com/highemerly/movapic-neo/releases/tag/v1.7.5",
+        "publishedAt": "2026-12-07T00:18:36Z",
         "exact": true
       }
     },
