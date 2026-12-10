@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-09T05:48:26.873Z",
+  "updatedAt": "2026-12-10T09:40:43.377Z",
   "categories": {
     "handon-club": {
       "version": "5.0.0",
@@ -39,8 +39,8 @@
       }
     },
     "anypost": {
-      "version": "3.2.4",
-      "imageTag": "3.2.4"
+      "version": "3.3.0",
+      "imageTag": "3.3.0"
     },
     "dominion": {
       "version": "2.13.3",
