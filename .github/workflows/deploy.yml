@@ -36,7 +36,11 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
+      # 全履歴を取る。published を省いたお知らせは、ファイルを追加したコミットの時刻を
+      # 公開時刻にする（scripts/build-announcements.js）。浅いクローンでは分からない
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:

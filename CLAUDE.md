@@ -73,6 +73,12 @@ Discord → Lambda → S3 の旧構成は、書き込みが一度も成功しな
 `docs/**` と `**.md` を除外したあと `announcements/**` を戻している。
 後に書いたパターンが勝つので、順番を入れ替えるとお知らせの push で Deploy が走らなくなる。
 
+### deploy.yml の checkout は `fetch-depth: 0` のまま
+
+`published` を省いたお知らせは、ファイルを追加したコミットの時刻を公開時刻にする。
+浅いクローンでは全ファイルが最古のコミットで追加されたように見えるので、
+`build-announcements.js` は浅いクローンを検出するとビルドを止める。
+
 ### CloudFront invalidation は使わない
 
 5 分ごとに打つと**月 $38** かかる（無料枠 1,000 パス/月、超過 $0.005/パス）。

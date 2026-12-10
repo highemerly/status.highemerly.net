@@ -81,8 +81,26 @@ check('expires の明示', quoted.expiresAt, '2026-12-11T00:00:00.000Z');
 const crlf = parseAnnouncement('c', '---\r\ntitle: 告知\r\nlevel: info\r\npublished: 2026-12-10\r\n---\r\n本文\r\n', CATEGORIES);
 check('CRLF でも読める', crlf.body, '本文');
 
+// --- 2b. published の省略 ----------------------------------------------------
+const committedAt = Date.parse('2026-12-10T23:40:00+09:00');
+const noPublished = parseAnnouncement(
+  'n',
+  doc('title: メディアが表示されない\nlevel: incident'),
+  CATEGORIES,
+  () => committedAt
+);
+check('published を省くと既定値（コミット時刻）', noPublished.publishedAt, '2026-12-10T14:40:00.000Z');
+check('その 30 日後に消える', noPublished.expiresAt, '2027-01-09T14:40:00.000Z');
+check('英語が無くても通る（日本語の文字列だけ）', [noPublished.title, noPublished.body], ['メディアが表示されない', undefined]);
+check(
+  '書いてあれば既定値は使わない',
+  parseAnnouncement('p', doc('title: x\nlevel: info\npublished: 2026-12-11'), CATEGORIES, () => committedAt).publishedAt,
+  '2026-12-10T15:00:00.000Z'
+);
+
 // --- 3. 誤りはビルドを止める ------------------------------------------------
 fails('ヘッダが無い', 'title: x', /ヘッダが無い/);
+fails('既定値を渡さなければ published は必須', doc('title: x\nlevel: info'), /published が無い/);
 fails('title が無い', doc('level: info\npublished: 2026-12-10'), /title/);
 fails('level の綴り違い', doc('title: x\nlevel: maintenace\npublished: 2026-12-10'), /level/);
 fails('知らないキー', doc('title: x\nlevel: info\npublished: 2026-12-10\nend: 2026-12-11'), /知らないキー: end/);
@@ -95,7 +113,7 @@ fails('存在しないカテゴリ', doc('title: x\nlevel: info\npublished: 2026
 
 // --- 4. 雛形がそのまま通る ------------------------------------------------
 const templatePath = path.join(__dirname, '..', 'announcements', '_template.md');
-const template = parseAnnouncement('_template', fs.readFileSync(templatePath, 'utf-8'), CATEGORIES);
+const template = parseAnnouncement('_template', fs.readFileSync(templatePath, 'utf-8'), CATEGORIES, () => committedAt);
 check('雛形を解析できる', template.level, 'maintenance');
 
 console.log(ok ? '\nすべて OK' : '\n失敗あり');

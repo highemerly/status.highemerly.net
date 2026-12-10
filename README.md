@@ -184,7 +184,6 @@ Lambda は Prometheus を 5 分ではなく **`SUB_STEP_SECONDS`（既定 60 秒
 title: データベースのメンテナンス
 title_en: Database maintenance
 level: maintenance
-published: 2026-12-10 18:00
 starts: 2026-12-12 02:00
 ends: 2026-12-12 04:00
 category: handon-club
@@ -199,7 +198,9 @@ main にコミットすると、Deploy が `scripts/build-announcements.js` で
 `content/announcements.json` に変換して配信する。push から表示まで 2 分以内
 （Deploy 約 40 秒 + CloudFront の `s-maxage=60`）。GitHub の Web 画面から直接コミットしてよい。
 
+- 必須は `title` と `level` だけ。英語（`title_en` と `<!-- en -->` 以降）は省いてよく、英語表示でも日本語が出る
 - **時刻は日本時間で書く**（`YYYY-MM-DD HH:MM`）
+- `published` を省くと、ファイルを追加したコミットの時刻から表示する（Deploy は `fetch-depth: 0` で全履歴を取る）
 - **表示期間はブラウザが判定する**。`published` が未来なら予約投稿になり、
   `expires`（省略時は `ends` の 24 時間後、`ends` も無ければ公開から 30 日後）を過ぎると消える。
   消すためのコミットは要らない
