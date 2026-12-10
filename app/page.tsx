@@ -13,6 +13,7 @@ import { SectionHeading } from '@/components/SectionHeading';
 import { usePreferences } from '@/lib/usePreferences';
 import { getDict } from '@/lib/i18n';
 import { DEFAULT_RANGE, overallStatus, type RangeHours } from '@/lib/status';
+import { visibleAnnouncements } from '@/lib/announcements';
 import type {
   Announcement,
   AnnouncementsPayload,
@@ -29,6 +30,8 @@ export default function HomePage() {
   const [config, setConfig] = useState<ServicesConfig | null>(null);
   const [status, setStatus] = useState<StatusPayload | null>(null);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  // お知らせの段階（予定・実施中・終了）を判定した時刻。表示の途中で段階が変わらないよう固定する
+  const [now, setNow] = useState(0);
   const [versions, setVersions] = useState<VersionsPayload['categories']>({});
   const [failed, setFailed] = useState(false);
 
@@ -50,11 +53,14 @@ export default function HomePage() {
     }
 
     // お知らせとバージョンは補足情報。取れなくても稼働状況は表示する
+    // お知らせは Actions が置く（data/ は Lambda の領域なので content/ にある）
     try {
-      const res = await fetch('/data/announcements.json');
+      const res = await fetch('/content/announcements.json');
       if (res.ok) {
         const payload: AnnouncementsPayload = await res.json();
-        setAnnouncements(payload.announcements ?? []);
+        const at = Date.now();
+        setNow(at);
+        setAnnouncements(visibleAnnouncements(payload.announcements ?? [], at));
       }
     } catch {
       /* 無視 */
@@ -126,7 +132,13 @@ export default function HomePage() {
                 />
               </section>
 
-              <Announcements items={announcements} lang={lang} dict={dict} />
+              <Announcements
+                items={announcements}
+                categories={config.categories}
+                now={now}
+                lang={lang}
+                dict={dict}
+              />
 
               <section>
                 <div className="mb-2 flex items-center justify-between gap-3">

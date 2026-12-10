@@ -2,15 +2,21 @@ name: Deploy
 
 # push で S3 に自動 sync する。
 #
-# announce / update-versions からは workflow_dispatch で呼ばれる。
+# update-versions からは workflow_dispatch で呼ばれる。
 # GITHUB_TOKEN による push は他のワークフローを起動しない仕様のため、
-# それらのワークフローがコミットしても push イベントでは起動しない。
+# そのワークフローがコミットしても push イベントでは起動しない。
+#
+# ドキュメントだけの変更では走らせない。ただしお知らせ（announcements/*.md）は
+# .md でも配信物なので含める。paths は後に書いたものが勝つので、順番を変えないこと。
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - 'docs/**'
-      - '**.md'
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!**.md'
+      - 'announcements/**'
+      - '!announcements/README.md'
   workflow_dispatch:
 
 # 同時実行を防ぐ。後発が走ったら先発はキャンセルする
@@ -40,6 +46,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # prebuild で announcements/*.md を content/announcements.json に変換する。
+      # 書き方に誤りがあればここで失敗する（黙って載らないより良い）
       - name: Build
         run: npm run build
 

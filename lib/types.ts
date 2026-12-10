@@ -69,18 +69,25 @@ export interface StatusPayload {
 }
 
 /* ------------------------------------------------------------------ *
- * お知らせ
+ * content/announcements.json（scripts/build-announcements.js が生成）
  * ------------------------------------------------------------------ */
 
 export type AnnouncementLevel = 'info' | 'maintenance' | 'incident';
 
 export interface Announcement {
+  /** announcements/ のファイル名（拡張子を除く） */
   id: string;
   categoryId?: string;
   level: AnnouncementLevel;
   title: Localized;
   body?: Localized;
+  /** この時刻から表示する */
   publishedAt: string;
+  /** 作業・障害の期間。片方だけのこともある */
+  startsAt?: string;
+  endsAt?: string;
+  /** この時刻で表示をやめる。ビルド時に既定値が入るので必ずある */
+  expiresAt: string;
 }
 
 export interface AnnouncementsPayload {

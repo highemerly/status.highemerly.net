@@ -1,3 +1,4 @@
+import type { AnnouncementPhase } from './announcements';
 import type { Lang, ServiceStatus } from './types';
 
 export const LANGS: Lang[] = ['ja', 'en'];
@@ -28,6 +29,18 @@ const dict = {
     noData: 'データなし',
     openSite: 'サイトを開く',
     announcements: 'お知らせ',
+    announcementPeriod: '{start} 〜 {end}',
+    announcementPhase: {
+      scheduled: '予定',
+      ongoing: '実施中',
+      ended: '終了',
+    } as Record<AnnouncementPhase, string>,
+    // 障害は「実施」ではないので言い分ける
+    incidentPhase: {
+      scheduled: '予定',
+      ongoing: '対応中',
+      ended: '復旧',
+    } as Record<AnnouncementPhase, string>,
     olderFirst: '古い',
     newerLast: '新しい',
     theme: 'テーマ',
@@ -81,6 +94,17 @@ const dict = {
     noData: 'No data',
     openSite: 'Open site',
     announcements: 'Announcements',
+    announcementPeriod: '{start} – {end}',
+    announcementPhase: {
+      scheduled: 'Scheduled',
+      ongoing: 'In progress',
+      ended: 'Completed',
+    } as Record<AnnouncementPhase, string>,
+    incidentPhase: {
+      scheduled: 'Scheduled',
+      ongoing: 'Ongoing',
+      ended: 'Resolved',
+    } as Record<AnnouncementPhase, string>,
     olderFirst: 'Older',
     newerLast: 'Newer',
     theme: 'Theme',

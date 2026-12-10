@@ -30,8 +30,6 @@ prometheus_url = "https://prometheus.handon.club/"
 prometheus_username = "your-username"
 prometheus_password = "your-password"
 
-# Discord設定
-discord_public_key = "your-discord-public-key"
 ```
 
 ### 2. Terraform初期化
@@ -70,9 +68,8 @@ terraform output
 
 - **S3バケット**: 静的ファイル保存用
 - **CloudFront Distribution**: CDN
-- **Lambda関数** x 2:
+- **Lambda関数**:
   - UpdateStatusFunction
-  - HandleDiscordInteractionFunction
 - **API Gateway**: REST API
 - **IAM Role & Policy**: Lambda実行用
 - **SSM Parameter**: 機密情報保存

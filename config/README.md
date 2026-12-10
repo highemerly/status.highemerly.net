@@ -16,7 +16,6 @@
 **含めてはいけない情報**:
 - ❌ Prometheus認証情報（username, password）
 - ❌ Prometheus URL
-- ❌ Discord Webhook Secret / Public Key
 - ❌ cacheMaxAge などの設定値
 - ❌ その他の機密情報
 
@@ -33,7 +32,6 @@
 | **カテゴリ・サービス定義** | Git管理 | `config/services.json` |
 | **Prometheus URL** | SSM Parameter Store | `/status-page/prometheus/url` |
 | **Prometheus認証情報** | SSM Parameter Store | `/status-page/prometheus/username`, `password` |
-| **Discord公開鍵** | SSM Parameter Store | `/status-page/discord/public-key` |
 
 ## セットアップ
 
@@ -64,12 +62,6 @@ aws ssm put-parameter \
   --type SecureString \
   --region ap-northeast-1
 
-# Discord公開鍵（暗号化）
-aws ssm put-parameter \
-  --name "/status-page/discord/public-key" \
-  --value "your-discord-public-key" \
-  --type SecureString \
-  --region ap-northeast-1
 ```
 
 ### パラメータの確認
@@ -101,7 +93,7 @@ aws ssm get-parameter \
 
 Lambda関数は：
 1. S3の `/config/services.json` を読み取り
-2. SSM Parameterから機密情報（Prometheus認証、Discord公開鍵）を取得
+2. SSM Parameterから機密情報（Prometheus認証）を取得
 3. 両方を組み合わせて動作
 
 ```bash

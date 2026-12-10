@@ -11,13 +11,13 @@ Prometheus（実体は VictoriaMetrics）の観測結果を 5 分ごとに集計
 
 ```
 [GitHub] --push--> [Actions] --sync--> [S3] --> [CloudFront] --> [ユーザー]
-                                        ▲
-                       5分ごと          │  お知らせ
-              [Lambda: StatusPageUpdateStatus]  [Lambda: DiscordInteractionFunction]
-                        ▲                                ▲
-              [EventBridge cron]                   [Discord /announce]
-                        │
-                  [Prometheus]
+ (announcements/*.md も)                ▲
+                              5分ごと   │
+                     [Lambda: StatusPageUpdateStatus]
+                                ▲
+                        [EventBridge cron]
+                                │
+                          [Prometheus]
 ```
 
 フロントエンドは静的ファイルを fetch するだけ。**API Gateway を経由しない。**
@@ -25,7 +25,7 @@ Prometheus（実体は VictoriaMetrics）の観測結果を 5 分ごとに集計
 | ファイル | 書く主体 | 内容 |
 |---|---|---|
 | `data/status.v1.json` | Lambda | 稼働状況（48 時間分・約 7.5KB） |
-| `data/announcements.json` | Lambda | お知らせ（最大 20 件） |
+| `content/announcements.json` | Actions | お知らせ（正本は `announcements/*.md`） |
 | `config/services.json` | Actions | サービス定義 |
 | `config/versions.json` | Actions | 稼働バージョン |
 | HTML / `_next/` | Actions | ビルド成果物 |
@@ -39,6 +39,8 @@ npm run dev                # http://localhost:3000
 npm run build              # 静的エクスポート（out/）
 
 node scripts/verify-schema.js                    # スキーマとマージロジックの検証
+node scripts/verify-announcements.js             # お知らせのファイル形式の検証
+node scripts/build-announcements.js              # お知らせを変換（npm run build の prebuild でも走る）
 node scripts/verify-status-json.js <URL|パス>    # Lambda 出力の検証
 K8S_REPO=../k8sg1 GITHUB_TOKEN=$(gh auth token) node scripts/build-versions.js
 ```
@@ -57,6 +59,19 @@ Actions のロールには `data/` への `Deny` が入っていて、
 `aws s3 sync --delete` が Lambda の出力を消す事故を防いでいる。
 
 **Actions が作るファイルを `data/` に置いてはいけない**（自分で禁止した場所に書くことになる）。
+お知らせが `content/` にあるのはこのため。
+
+### お知らせは黙って消えない作りを保つ
+
+Discord → Lambda → S3 の旧構成は、書き込みが一度も成功しないまま誰も気づかなかった
+（フロントはファイルが無ければ欄ごと出さない）。いまは書き方の誤りで
+**Deploy を失敗させる**ことで、失敗を見えるようにしている。
+`build-announcements.js` の検証を緩めたり、エラーを握りつぶしたりしないこと。
+
+### deploy.yml の `paths` は順番に意味がある
+
+`docs/**` と `**.md` を除外したあと `announcements/**` を戻している。
+後に書いたパターンが勝つので、順番を入れ替えるとお知らせの push で Deploy が走らなくなる。
 
 ### CloudFront invalidation は使わない
 
@@ -66,7 +81,7 @@ Actions のロールには `data/` への `Deny` が入っていて、
 
 ### Lambda は依存パッケージを持たない
 
-HTTP は標準 `fetch`、署名検証は Node 標準の Ed25519、AWS SDK v3 はランタイム同梱。
+HTTP は標準 `fetch`、AWS SDK v3 はランタイム同梱。
 **zip を作らずコンソールに貼るだけで更新できる。** この性質は保つこと。
 
 - ランタイムは **Node.js 24.x**
@@ -81,7 +96,7 @@ HTTP は標準 `fetch`、署名検証は Node 標準の Ed25519、AWS SDK v3 は
 
 ### deploy.yml は docs だけの変更では走らない
 
-`paths-ignore` で `docs/**` と `**.md` を除外している。
+`paths` で `docs/**` と `**.md` を除外している（`announcements/` の `.md` だけは含める。上の注意を参照）。
 ドキュメントだけ直して反映したいときは Actions から手動実行する。
 
 ### 失敗した実行の Re-run は当時のコミットを使う

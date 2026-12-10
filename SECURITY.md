@@ -11,7 +11,6 @@
 | **カテゴリ・サービス定義** | Git管理（公開） | `config/services.json` |
 | **Prometheus URL** | SSM Parameter Store | `/status-page/prometheus/url` |
 | **Prometheus認証情報** | SSM Parameter Store | `/status-page/prometheus/username`, `password` |
-| **Discord公開鍵** | SSM Parameter Store | `/status-page/discord/public-key` |
 
 ---
 
@@ -85,8 +84,6 @@
 /status-page/prometheus/username    # SecureString
 /status-page/prometheus/password    # SecureString
 
-# Discord設定
-/status-page/discord/public-key     # SecureString
 ```
 
 ### セットアップコマンド
@@ -113,12 +110,6 @@ aws ssm put-parameter \
   --type SecureString \
   --region ap-northeast-1
 
-# Discord公開鍵（暗号化）
-aws ssm put-parameter \
-  --name "/status-page/discord/public-key" \
-  --value "your-discord-public-key" \
-  --type SecureString \
-  --region ap-northeast-1
 ```
 
 ### パラメータの確認
@@ -142,19 +133,20 @@ aws ssm get-parameter \
 
 **関数ごとに必要な最小限だけを与える。** まとめて `parameter/status-page/*` や
 `data/*` を許可しない。具体的なポリシーは
-[docs/AWS_SETUP.md](docs/AWS_SETUP.md) の手順 2-1 と 5-1 にある。
+[docs/AWS_SETUP.md](docs/AWS_SETUP.md) の手順 2-1 にある。
 
 | 関数 | 読む | 書く |
 |---|---|---|
 | `StatusPageUpdateStatus` | `config/services.json`<br>`/status-page/prometheus/*` | `data/status.v1.json` |
-| `DiscordInteractionFunction` | `/status-page/discord/*` | `data/announcements.json` |
+
+お知らせは Lambda を使わない（`announcements/*.md` を Actions がビルドして配信する）。
 
 守るべき原則:
 
-- **書き込み先はファイル単位で指定する。** `data/*` を許可すると、
-  稼働状況のファイルを Discord Bot が壊せる状態になる
+- **書き込み先はファイル単位で指定する。** 関数を増やしたときに `data/*` を許すと、
+  稼働状況のファイルをその関数が壊せる状態になる
 - **SSM は用途ごとのパスに絞る。** `/status-page/*` にすると、
-  Prometheus のパスワードを Discord Bot が読めてしまう
+  別用途の関数が Prometheus のパスワードを読めてしまう
 - **ARN のアカウント ID に `*` を使わない**
 - `SecureString` を読むには `ssm:GetParameter` に加えて `kms:Decrypt` が要る。
   `kms:ViaService` 条件で SSM 経由に限定する
@@ -167,8 +159,8 @@ aws ssm get-parameter \
 
 | プレフィックス | 書く主体 |
 |---|---|
-| `data/` | **Lambda のみ**（稼働状況とお知らせ） |
-| それ以外（`config/`, `_next/`, HTML） | **GitHub Actions のみ** |
+| `data/` | **Lambda のみ**（稼働状況） |
+| それ以外（`config/`, `content/`, `_next/`, HTML） | **GitHub Actions のみ**（お知らせは `content/`） |
 
 GitHub Actions のロールには `data/` への書き込みを **Deny** で明示的に禁じてある。
 `aws s3 sync --delete` が Lambda の出力を消す事故を防ぐため。

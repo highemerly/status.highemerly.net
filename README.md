@@ -177,15 +177,43 @@ Lambda は Prometheus を 5 分ではなく **`SUB_STEP_SECONDS`（既定 60 秒
 
 ### お知らせ
 
-ページ上部の「お知らせ」欄。Discord の `/announce` から投稿・削除する。
+ページ上部の「お知らせ」欄。[`announcements/`](announcements/) に 1 件 1 ファイルで置く。
 
-```
-/announce action:create title:メンテナンスのお知らせ body:... level:maintenance
-/announce action:delete id:2026-08-07-09-30-56
+```markdown
+---
+title: データベースのメンテナンス
+title_en: Database maintenance
+level: maintenance
+published: 2026-12-10 18:00
+starts: 2026-12-12 02:00
+ends: 2026-12-12 04:00
+category: handon-club
+---
+12月12日 02:00 から 04:00 まで、投稿の閲覧と作成ができなくなります。
+
+<!-- en -->
+Posts will be unavailable from 02:00 to 04:00 JST on 12 December.
 ```
 
-`DiscordInteractionFunction` が S3 の `data/announcements.json` を直接書き換える。
-GitHub は経由しない。反映は 1 分以内（CloudFront の `s-maxage`）。最大 20 件まで保持する。
+main にコミットすると、Deploy が `scripts/build-announcements.js` で
+`content/announcements.json` に変換して配信する。push から表示まで 2 分以内
+（Deploy 約 40 秒 + CloudFront の `s-maxage=60`）。GitHub の Web 画面から直接コミットしてよい。
+
+- **時刻は日本時間で書く**（`YYYY-MM-DD HH:MM`）
+- **表示期間はブラウザが判定する**。`published` が未来なら予約投稿になり、
+  `expires`（省略時は `ends` の 24 時間後、`ends` も無ければ公開から 30 日後）を過ぎると消える。
+  消すためのコミットは要らない
+- `starts` / `ends` があると「予定・実施中・終了」（障害なら「予定・対応中・復旧」）を出し分ける
+- **書き方を誤ると Deploy が失敗する**。黙って載らないことを防ぐため。
+  失敗中は他の変更も反映されないので、すぐ直す
+
+手順は [announcements/README.md](announcements/README.md)、雛形は
+[announcements/_template.md](announcements/_template.md)。
+形式の検証は `node scripts/verify-announcements.js`。
+
+> 以前は Discord の `/announce` → Lambda → S3 で投稿していたが、
+> 書き込みが一度も成功しておらず、誰も気づかなかった（2026-12-10 に判明）。
+> 経路が長く、失敗が見えない作りだったため、git のファイルと既存の Deploy に寄せた。
 
 ### 機密情報
 
@@ -195,7 +223,6 @@ AWS SSM Parameter Store で管理する。
 /status-page/prometheus/url
 /status-page/prometheus/username    (SecureString)
 /status-page/prometheus/password    (SecureString)
-/status-page/discord/public-key     (SecureString)
 ```
 
 詳細は [SECURITY.md](SECURITY.md)。
@@ -218,8 +245,9 @@ AWS SSM Parameter Store で管理する。
 | 1 | GitHub Actions で S3 sync（OIDC） | 完了 |
 | 2 | status.json 新スキーマ + Lambda cron 化 | 完了 |
 | 3 | フロントエンド刷新 | 完了 |
-| 4 | お知らせ機能の作り直し（Discord → S3 直接） | 完了 |
+| 4 | お知らせ機能の作り直し（Discord → S3 直接） | 完了（6 で置き換え） |
 | 5 | バージョン / リリースノート表示 | 完了 |
+| 6 | お知らせを git 管理に（Discord・Lambda を撤去） | 完了 |
 
 **すべて本番稼働中。** 経緯と、旧実装で見つかった不具合の原因分析は
 [docs/REBUILD_PLAN.md](docs/REBUILD_PLAN.md) にある。
@@ -230,6 +258,8 @@ AWS SSM Parameter Store で管理する。
   設定値は [docs/AWS_SETUP.md](docs/AWS_SETUP.md) に記録してある
 - **旧構成の撤去**。`UpdateStatusFunction`、API Gateway の `/api/v1/status`、
   `data/status.json`、`data/messages.json`。切り戻し先なので数日置いてから
+- **Discord のお知らせ構成の AWS 側の撤去**。手順は
+  [docs/AWS_SETUP.md の手順 5](docs/AWS_SETUP.md#5-お知らせdiscord-構成の撤去)
 - **ステータスの手動上書き**。旧 `/status` コマンドで出来たが未実装
 
 ---

@@ -92,21 +92,51 @@ function write(relative, data) {
 
 write('public/data/status.v1.json', status);
 
-// お知らせは本番では Lambda が data/ に置く。開発用に 1 件だけ作る
-write('public/data/announcements.json', {
+// お知らせは本番では announcements/*.md から scripts/build-announcements.js が作る。
+// 開発用に、段階（予定・対応中・復旧）と期間なしを 1 件ずつ作る。
+// `npm run build` は prebuild で本物に上書きするので、見た目の確認は `npm run dev` で行う
+const at = (hours) => new Date(Date.now() + hours * 3600 * 1000).toISOString();
+write('public/content/announcements.json', {
   announcements: [
     {
-      id: 'dev-sample',
+      id: 'dev-scheduled',
+      categoryId: config.categories[0]?.id,
       level: 'maintenance',
-      title: {
-        ja: 'データベースのメンテナンスを行います',
-        en: 'Scheduled database maintenance',
-      },
+      title: { ja: 'データベースのメンテナンス', en: 'Database maintenance' },
       body: {
-        ja: '8月10日 02:00 から 03:00 まで、投稿の閲覧ができなくなります。',
-        en: 'Posts will be unavailable from 02:00 to 03:00 on 10 August.',
+        ja: '作業中は投稿の閲覧と作成ができなくなります。',
+        en: 'Posts will be unavailable during the maintenance.',
       },
-      publishedAt: new Date(endSec * 1000 - 3600 * 1000).toISOString(),
+      publishedAt: at(-1),
+      startsAt: at(30),
+      endsAt: at(32),
+      expiresAt: at(56),
+    },
+    {
+      id: 'dev-ongoing',
+      level: 'incident',
+      title: { ja: 'メディアが表示されない', en: 'Media not loading' },
+      body: { ja: '原因を調べています。', en: 'We are investigating.' },
+      publishedAt: at(-0.5),
+      startsAt: at(-0.7),
+      expiresAt: at(24 * 30),
+    },
+    {
+      id: 'dev-resolved',
+      level: 'incident',
+      title: '投稿の遅延',
+      body: '復旧しました。',
+      publishedAt: at(-6),
+      startsAt: at(-6.2),
+      endsAt: at(-5),
+      expiresAt: at(19),
+    },
+    {
+      id: 'dev-info',
+      level: 'info',
+      title: { ja: 'ステータスページを新しくしました', en: 'New status page' },
+      publishedAt: at(-48),
+      expiresAt: at(24 * 28),
     },
   ],
 });
