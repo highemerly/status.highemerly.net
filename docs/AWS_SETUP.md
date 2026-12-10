@@ -307,7 +307,7 @@ IAM → ロール → **ロールを作成** → 信頼されたエンティテ�
 |---|---|
 | `s3:PutObject` に `config/*` を含める | Lambda が `services.json` を上書きできてしまう。設定は Actions の領域で、Lambda は読むだけ |
 | `s3:GetObject` に `data/*` を含める | この Lambda は `status.json` を読まない（前回値を見ずに毎回作り直す） |
-| `ssm:GetParameter` を `/status-page/*` にする | Discord 用の公開鍵や GitHub PAT まで読めてしまう。`prometheus/*` に限定する |
+| `ssm:GetParameter` を `/status-page/*` にする | 将来ほかの用途のパラメータを置いたとき、それまで読めてしまう。`prometheus/*` に限定する |
 | ARN のアカウント ID を `*` にする | 別アカウントの同名パスまで対象に入る。自分のアカウント ID を明記する |
 
 ---
@@ -507,7 +507,7 @@ git push
 > 問題が出ないと確信してから 3 に進むこと。
 
 > Discord 用の Lambda（`HandleDiscordInteractionFunction` /
-> `DiscordCommandWorkerFunction`）はここでは触らない。手順 5 で扱う。
+> `DiscordCommandWorkerFunction`）はここでは触らない。撤去は手順 5 で扱う。
 
 ### 2-8. コストの確認結果
 
@@ -532,7 +532,7 @@ invalidation をやめ、オブジェクトごとの `Cache-Control` で制御�
 | パス | Cache-Control | 設定する場所 |
 |---|---|---|
 | `/_next/static/*` | `public, max-age=31536000, immutable` | [`deploy.yml`](../.github/workflows/deploy.yml) |
-| HTML・`config/services.json` | `public, max-age=60, s-maxage=60` | [`deploy.yml`](../.github/workflows/deploy.yml) |
+| HTML・`config/*`・`content/announcements.json` | `public, max-age=60, s-maxage=60` | [`deploy.yml`](../.github/workflows/deploy.yml) |
 | `data/status.v1.json` | `public, max-age=60, s-maxage=60` | Lambda の `PutObject` |
 
 CloudFront のキャッシュポリシーは、オリジンの `Cache-Control` を尊重する設定
@@ -546,7 +546,7 @@ CloudFront のキャッシュポリシーは、オリジンの `Cache-Control` �
 
 ## 4. バージョン取得用の GitHub PAT
 
-> AWS ではなく GitHub 側の設定。手順 5（バージョン表示）で必要。
+> AWS ではなく GitHub 側の設定。バージョン表示で必要。
 
 [`update-versions.yml`](../.github/workflows/update-versions.yml) は k8s リポジトリ
 （`highemerly/k8sg1-repo`）の本番マニフェストを読む。**このリポジトリは private** のため、
@@ -590,178 +590,54 @@ Contents: Read and write 権限を持つ PAT が別途必要になる。
 
 ---
 
-## 5. Discord からお知らせを投稿できるようにする
+## 5. お知らせ（Discord 構成の撤去）
 
-Bot が S3 の `data/announcements.json` を直接書き換える。
+お知らせは [`announcements/`](../announcements/) の Markdown を Deploy ワークフローが
+`content/announcements.json` に変換して配信する。**AWS 側に専用のリソースは要らない。**
+書き方は [README の「お知らせ」](../README.md#お知らせ) を参照。
 
 ```
-[Discord /announce] ──> [Lambda] ──> [S3: data/announcements.json]
-                                            │ s-maxage=60
-                                            ▼
-                                     反映（1 分以内）
+[announcements/*.md] --push--> [Deploy (Actions)] --sync--> [S3: content/announcements.json]
+                                                                   │ s-maxage=60
+                                                                   ▼
+                                                            反映（2 分以内）
 ```
 
-**GitHub は経由しない。** 当初は repository_dispatch でリポジトリに
-ファイルを作らせる構成にしていたが、やめた。その動機は
-「Bot が S3 に書くと CloudFront のキャッシュが消えない」という
-旧実装の問題だったが、それは手順 3 で `s-maxage` を短くした時点で
-解決している。経路が長いだけで得るものが少なかった。
+### なぜ Discord をやめたか
 
-`data/` は Lambda が書く領域で、GitHub Actions 側は
-[手順 1-2](#1-2-デプロイ用-iam-ロールを作成) の Deny で書き込みを禁じてある。
-お知らせもここに置くことで、**このファイルの書き手が Lambda 1 つに定まる**。
+以前は Discord の `/announce` → Lambda → S3 の `data/announcements.json` で投稿していた。
+2026-12-10 に確認すると **`data/announcements.json` が一度も作られておらず**
+（CloudFront が 403 を返す）、お知らせ機能は最初から動いていなかった。
+フロントはファイルが無ければ欄ごと出さないので、誰も気づかなかった。
 
-### 5-1. Lambda の実行ロールを整える
+経路の部品（Discord アプリ・署名検証・Lambda・IAM・SSM）が多いわりに、
+失敗がどこにも見えない作りだった。git のファイルにすれば、
+既に動いている Deploy に乗るだけで済み、誤りは Deploy の失敗として見える。
 
-**なぜ触るのか。** 旧構成では、この Lambda が S3 に `messages.json` を書き、
-CloudFront を invalidation し、ワーカー Lambda を呼び出していた。
-新構成で必要なのは次の 2 つだけになる。
+### 5-1. 撤去するもの
 
-| 対象 | 操作 | 用途 |
+新しい方式でお知らせが表示されることを確かめてから行う。
+
+| 対象 | 場所 | 作業 |
 |---|---|---|
-| `/status-page/discord/public-key` | 読む | Discord の署名検証 |
-| `data/announcements.json` | 読む・書く | お知らせの追加と削除 |
+| `DiscordInteractionFunction`（古い手順では `HandleDiscordInteractionFunction`） | Lambda | 削除 |
+| `DiscordCommandWorkerFunction` | Lambda | 残っていれば削除 |
+| 上の関数を呼んでいた受け口（関数 URL か API Gateway のルート） | Lambda / API Gateway | 削除。API Gateway に他のルートが残っていなければ API ごと削除 |
+| 上の関数の実行ロール | IAM | 削除（他の関数と共用していないことを確かめてから） |
+| `/status-page/discord/public-key` | SSM Parameter Store | 削除 |
+| `data/announcements.json`、`data/messages.json` | S3 | 残っていれば削除（2026-12-10 時点で `announcements.json` は無い） |
+| ロググループ `/aws/lambda/DiscordInteractionFunction` など | CloudWatch Logs | 削除（放置しても保存料がかかるだけ） |
 
-#### 手順
+### 5-2. Discord 側
 
-Lambda → 関数 → `DiscordInteractionFunction` →
-**設定** タブ → **アクセス権限** → 実行ロールのリンク → インラインポリシーを編集 → **JSON**
+[Discord Developer Portal](https://discord.com/developers/applications) で対象のアプリを開く。
 
-中身を全部消して以下を貼る（`<ACCOUNT_ID>` は自分の値に置換）。
+- **このアプリを他で使っていなければ、アプリごと削除する**（General Information の最下部）。
+  スラッシュコマンドもサーバーから消える
+- 他で使っているなら、General Information の **Interactions Endpoint URL** を空にし、
+  `/announce` を消す。削除用スクリプトはリポジトリから外したので、
+  履歴から取り出して使う:
 
-```json
-{
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Sid": "ReadDiscordPublicKey",
-      "Effect": "Allow",
-      "Action": ["ssm:GetParameter", "ssm:GetParameters"],
-      "Resource": "arn:aws:ssm:ap-northeast-1:<ACCOUNT_ID>:parameter/status-page/discord/*"
-    },
-    {
-      "Sid": "ReadWriteAnnouncements",
-      "Effect": "Allow",
-      "Action": ["s3:GetObject", "s3:PutObject"],
-      "Resource": "arn:aws:s3:::status-highemerly-net/data/announcements.json"
-    },
-    {
-      "Sid": "DecryptSecureString",
-      "Effect": "Allow",
-      "Action": "kms:Decrypt",
-      "Resource": "*",
-      "Condition": {
-        "StringEquals": { "kms:ViaService": "ssm.ap-northeast-1.amazonaws.com" }
-      }
-    }
-  ]
-}
-```
-
-`AWSLambdaBasicExecutionRole` は残す（CloudWatch Logs 用）。
-
-> **`data/status.v1.json` への書き込みは含めない。** この Lambda が
-> 稼働状況のファイルを触る理由はない。書けるのは
-> `data/announcements.json` の 1 つだけに絞る。
-
-> **CloudFront の権限は不要。** invalidation は使わない。
-> `s-maxage=60` で 1 分以内に入れ替わる。
-
-> `ssm:GetParameter` と `ssm:GetParameters` は末尾の `s` の有無で
-> 別の IAM アクションとして扱われる。将来どちらの書き方に変えても
-> 動くよう両方許可してある。
-
-### 5-2. Lambda を差し替える
-
-`DiscordInteractionFunction` を開く。
-
-**この関数も外部ライブラリを使わない。** 署名検証は Node 標準の Ed25519、
-AWS SDK v3 はランタイム同梱。**zip を作らずコンソールに貼るだけでよい。**
-
-1. ランタイムを **Node.js 24.x** に変更
-2. `index.mjs` を **`index.js` にリネーム**し、
-   [`lambda/discord-interaction/index.js`](../lambda/discord-interaction/index.js) を貼り付け
-   （リネームを忘れると `require is not defined` で落ちる）
-3. 環境変数
-
-   | キー | 値 |
-   |---|---|
-   | `S3_BUCKET` | `status-highemerly-net` |
-
-4. タイムアウトを **10 秒**に
-
-> **Discord の 3 秒制限について**
-> この関数は署名検証・S3 の読み書き・応答をすべて同期で行う。
-> どれも同一リージョン内で完結するため、コールドスタートを含めても収まる。
-> 結果もその場で返せるので、後から書き戻す仕組みが要らない。
-
-### 5-3. 旧ワーカーを削除する
-
-`DiscordCommandWorkerFunction` を**削除**する。
-S3 書き込みも invalidation も不要になり、担当する処理が残っていない。
-
-`data/messages.json` も使わなくなるので削除してよい。
-
-### 5-4. スラッシュコマンドを登録し直す
-
-必要な値と取得元。すべて
-[Discord Developer Portal](https://discord.com/developers/applications) から取る。
-
-| 変数 | 何か | 取得元 |
-|---|---|---|
-| `APPLICATION_ID` | このボットのアプリケーション ID | 対象アプリ → **General Information** → Application ID |
-| `BOT_TOKEN` | ボットの認証トークン | 対象アプリ → **Bot** → Token の **Reset Token** |
-| `GUILD_ID` | 登録先の Discord サーバー ID | Discord でサーバー名を右クリック → **サーバー ID をコピー** |
-
-> **`BOT_TOKEN` は認証情報。** ファイルに書かない、コミットしない。
-> 発行時に一度しか表示されないので、控えていなければ Reset Token で作り直す
-> （古い Token は無効になる）。
-> SSM の `/status-page/discord/public-key` は別物で、
-> General Information ページにある公開鍵のほう。
-
-> **サーバー ID をコピー** が右クリックメニューに出ない場合は、
-> Discord の ユーザー設定 → **詳細設定** → **開発者モード** を有効にする。
-
-| | 反映 | 見える範囲 |
-|---|---|---|
-| `GUILD_ID` を指定 | **即時** | そのサーバーのみ |
-| `GUILD_ID` を省略 | 最大 1 時間 | ボットが入っている全サーバー |
-
-リポジトリのルートで実行する（`config/services.json` を読むため）。
-
-```bash
- APPLICATION_ID=1234567890 BOT_TOKEN=xxxxx GUILD_ID=9876543210 \
-   ./scripts/register-discord-command.sh
-```
-
-> 行頭に空白を 1 つ入れて実行すると、シェル履歴に残らない（bash / zsh の既定設定）。
-
-カテゴリの選択肢は `config/services.json` から生成している。
-**カテゴリを増やしたらこのスクリプトを流し直すこと。**
-
-> 旧 `/status`（ステータスの手動上書き）は**廃止**した。
-> 新構成では Prometheus の観測結果がそのまま出る。
-> 不要なコマンドは `./scripts/delete-discord-commands.sh` で消せる。
-
-### 5-5. 動作確認
-
-```
-/announce action:create title:テスト
-```
-
-1. 即座に「お知らせを公開しました。id: ...」が返る
-2. **1 分以内**にサイト上部にお知らせが出る
-3. `/announce action:delete id:<返ってきた id>` で消える
-
-反応がない場合は CloudWatch Logs を見る。
-
-| ログ | 原因 |
-|---|---|
-| `not authorized to perform: s3:PutObject` | 5-1 のポリシーが未適用 |
-| `not authorized to perform: ssm:GetParameter` | 同上。末尾の `s` の有無も確認 |
-| `invalid signature` | `/status-page/discord/public-key` が違う |
-| `require is not defined` | ファイル名が `index.mjs` のまま |
-| `Task timed out` | タイムアウトが 3 秒のまま。10 秒に上げる |
-
-> お知らせは **20 件まで**保持し、超えたぶんは古いものから落ちる。
-> 配信サイズを抑えるためで、通常の運用で上限に当たることはない。
+  ```bash
+  git show d59e5a5:scripts/delete-discord-commands.sh > /tmp/delete-discord-commands.sh
+  ```

@@ -8,5 +8,3 @@ prometheus_url = "https://prometheus.handon.club/"
 prometheus_username = "your-username"
 prometheus_password = "your-password"
 
-# Discord設定
-discord_public_key = "your-discord-public-key"

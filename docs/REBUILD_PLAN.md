@@ -254,6 +254,12 @@ EventBridge のスケジュールルールも、S3 の PUT（8,640 回 ≒ $0.04
 
 ## 5. お知らせ機能 【実装済み・当初案から変更】
 
+> **2026-12-10 追記: この節の構成（Discord → Lambda → S3）は廃止した。**
+> `data/announcements.json` が一度も作られておらず、最初から動いていなかった。
+> いまは `announcements/*.md` を Deploy ワークフローが `content/announcements.json` に変換する。
+> 経緯は [AWS_SETUP.md の手順 5](AWS_SETUP.md#5-お知らせdiscord-構成の撤去)。
+> 以下は当時の記録として残す（`lambda/discord-interaction/` へのリンクは削除済み）。
+
 ### 当初の判断とその見直し
 
 当初は案C（Discord → `repository_dispatch` → GitHub Actions → S3）を選んだ。
@@ -368,7 +374,7 @@ S3 に直接書かず**リポジトリにコミットする**ことで、デプ�
 | 1 | GitHub リポジトリ作成 + Actions で S3 sync（OIDC） | **完了・本番稼働中** |
 | 2 | `status.json` の新スキーマ策定 + Lambda を cron 化 | **完了・本番稼働中** |
 | 3 | フロントエンド刷新（デザイン・日英・ダークモード・期間切替） | **完了・本番稼働中** |
-| 4 | お知らせ機能の作り直し（Discord → S3 直接） | **完了・本番稼働中** |
+| 4 | お知らせ機能の作り直し（Discord → S3 直接） | 完了 → 2026-12-10 に git 管理へ置き換え |
 | 5 | バージョン / リリースノート | **完了・本番稼働中** |
 
 **1 と 2 の順序が重要**: 先にフロントを作ると、データ形式が変わるたびに作り直しになる。

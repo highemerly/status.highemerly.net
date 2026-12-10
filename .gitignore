@@ -54,12 +54,12 @@ next-env.d.ts
 # config with secrets - DEPRECATED (credentials moved to SSM Parameters)
 # services.json now contains only service definitions and is safe to commit
 
-# stray lambda build artifact
-lambda/discord-interaction/ziU0D7pA
-
 # ローカル開発用の生成物（scripts/dev-data.js が作る）
 /public/data/
 /public/config/
+
+# お知らせの生成物（scripts/build-announcements.js が作る。正本は announcements/）
+/public/content/
 
 # バージョン取得ワークフローが一時的に置く k8s リポジトリ
 /.k8s-repo/

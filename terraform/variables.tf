@@ -37,12 +37,6 @@ variable "prometheus_password" {
   sensitive   = true
 }
 
-variable "discord_public_key" {
-  description = "Discord application public key"
-  type        = string
-  sensitive   = true
-}
-
 variable "s3_bucket_name" {
   description = "S3 bucket name for static files"
   type        = string
