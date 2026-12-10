@@ -76,8 +76,15 @@ Discord → Lambda → S3 の旧構成は、書き込みが一度も成功しな
 ### deploy.yml の checkout は `fetch-depth: 0` のまま
 
 `published` を省いたお知らせは、ファイルを追加したコミットの時刻を公開時刻にする。
+続報（本文中の `---` の行）の時刻は、その行の `git blame` のコミット時刻。
 浅いクローンでは全ファイルが最古のコミットで追加されたように見えるので、
 `build-announcements.js` は浅いクローンを検出するとビルドを止める。
+
+### 状態の上書き（affects）はフロントで合成する
+
+お知らせの `affects` は、ブラウザが `applyOverrides()`（`lib/announcements.ts`）で
+`status.v1.json` の現在の状態に重ねる。Lambda も `data/` も触らない。
+履歴 `h` は観測値のまま書き換えない（何が起きたかの記録なので）。
 
 ### CloudFront invalidation は使わない
 
@@ -172,5 +179,3 @@ blackbox の `scrape_interval` は 60 秒なので、5 本中 4 本を捨てて�
   手動で作ったリソースの設定値は `docs/AWS_SETUP.md` にある
 - **旧構成の撤去**（`UpdateStatusFunction`、API Gateway の `/api/v1/status`、
   `data/status.json`、`data/messages.json`）。切り戻し先なので数日置いてから
-- **ステータスの手動上書き**。旧 `/status` コマンドで出来たが未実装。
-  必要なら `data/overrides.json` を Lambda 管理にして、フロントで合成する

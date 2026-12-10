@@ -1,4 +1,4 @@
-import type { Announcement } from './types';
+import type { Announcement, ServiceStatus, StatusPayload } from './types';
 
 /**
  * 表示するお知らせを選ぶ。
@@ -20,4 +20,46 @@ export function announcementPhase(item: Announcement, now: number): Announcement
   if (item.startsAt && now < Date.parse(item.startsAt)) return 'scheduled';
   if (item.endsAt && now >= Date.parse(item.endsAt)) return 'ended';
   return 'ongoing';
+}
+
+/** 最後に投稿された時刻（続報があればその最新） */
+export function lastPostedAt(item: Announcement): string {
+  return item.updates?.length ? item.updates[item.updates.length - 1].at : item.publishedAt;
+}
+
+/** affects の上書きが効いているか。starts（無ければ published）から ends（無ければ expires）まで */
+export function overrideActive(item: Announcement, now: number): boolean {
+  if (!item.affects?.length) return false;
+  const from = Date.parse(item.startsAt ?? item.publishedAt);
+  const to = Date.parse(item.endsAt ?? item.expiresAt);
+  return from <= now && now < to;
+}
+
+/** 悪さの順。不明は「正常」と同じ扱いにし、上書きがあればそちらを出す */
+const SEVERITY: Record<ServiceStatus, number> = { up: 0, unknown: 0, degraded: 1, down: 2 };
+
+/**
+ * お知らせの affects で、現在の状態を上書きした payload を返す。
+ * 観測のほうが悪ければ観測を残す。履歴（h）は観測値のまま触らない。
+ */
+export function applyOverrides(
+  payload: StatusPayload,
+  items: Announcement[],
+  now: number
+): StatusPayload {
+  const active = items.filter((a) => overrideActive(a, now));
+  if (active.length === 0) return payload;
+
+  const services = { ...payload.services };
+  for (const item of active) {
+    const impact = item.impact ?? 'degraded';
+    for (const id of item.affects ?? []) {
+      const entry = services[id];
+      if (!entry) continue;
+      if (SEVERITY[impact] > SEVERITY[entry.status]) {
+        services[id] = { ...entry, status: impact };
+      }
+    }
+  }
+  return { ...payload, services };
 }

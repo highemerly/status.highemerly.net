@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Header } from '@/components/Header';
 import { OverallBanner } from '@/components/OverallBanner';
 import { RangeSelector } from '@/components/RangeSelector';
@@ -13,7 +13,7 @@ import { SectionHeading } from '@/components/SectionHeading';
 import { usePreferences } from '@/lib/usePreferences';
 import { getDict } from '@/lib/i18n';
 import { DEFAULT_RANGE, overallStatus, type RangeHours } from '@/lib/status';
-import { visibleAnnouncements } from '@/lib/announcements';
+import { applyOverrides, visibleAnnouncements } from '@/lib/announcements';
 import type {
   Announcement,
   AnnouncementsPayload,
@@ -84,8 +84,14 @@ export default function HomePage() {
     load();
   }, [load]);
 
-  const overall = status
-    ? overallStatus(Object.values(status.services).map((s) => s.status))
+  // お知らせの affects で現在の状態を上書きしたもの。履歴のバーは観測値のまま
+  const shown = useMemo(
+    () => (status ? applyOverrides(status, announcements, now) : null),
+    [status, announcements, now]
+  );
+
+  const overall = shown
+    ? overallStatus(Object.values(shown.services).map((s) => s.status))
     : 'unknown';
 
   const [contactBefore, contactAfter] = dict.contactNote.split('{name}');
@@ -154,7 +160,7 @@ export default function HomePage() {
                       services={config.services.filter(
                         (s) => s.categoryId === category.id
                       )}
-                      payload={status}
+                      payload={shown ?? status}
                       version={versions[category.id]}
                       hours={range}
                       lang={lang}
