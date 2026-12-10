@@ -6,8 +6,8 @@ title: データベースのメンテナンス
 title_en: Database maintenance
 # info / maintenance / incident
 level: maintenance
-# この時刻から表示する。未来にすれば予約投稿になる
-published: 2026-12-10 18:00
+# 表示を始める時刻。省略するとコミットした時刻（今すぐ出すなら書かない）。未来にすれば予約投稿
+# published: 2026-12-10 18:00
 # 作業・障害の期間。あれば「予定・実施中・終了」を出し分ける
 starts: 2026-12-12 02:00
 ends: 2026-12-12 04:00

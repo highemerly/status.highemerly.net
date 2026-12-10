@@ -13,7 +13,6 @@
  *   title: データベースのメンテナンス
  *   title_en: Database maintenance
  *   level: maintenance
- *   published: 2026-12-10 18:00
  *   starts: 2026-12-12 02:00
  *   ends: 2026-12-12 04:00
  *   category: handon-club
@@ -28,7 +27,7 @@
  * | title | ○ | 見出し |
  * | title_en | | 英語の見出し |
  * | level | ○ | info / maintenance / incident |
- * | published | ○ | この時刻から表示する（未来にすれば予約投稿） |
+ * | published | | この時刻から表示する（未来にすれば予約投稿）。省略するとファイルを最初にコミットした時刻 |
  * | starts / ends | | 作業・障害の期間。あれば「予定・実施中・終了」を出し分ける |
  * | expires | | 表示をやめる時刻 |
  * | category | | config/services.json のカテゴリ id |
@@ -39,6 +38,11 @@
  * 他の書き方をするときはタイムゾーン（`Z` や `+09:00`）を必ず付ける。
  * Actions のランナーは UTC なので、暗黙の解釈に任せると 9 時間ずれる。
  *
+ * published を省略したときは、そのファイルを追加したコミットの時刻を使う（git の履歴を読む）。
+ * スマホから「今すぐ出す」ときに時刻を打たずに済むようにするため。
+ * 浅いクローンでは追加のコミットが分からないので、Deploy は fetch-depth: 0 で取得する。
+ * まだコミットしていないファイル（手元での確認）は、今の時刻を使う。
+ *
  * expires を省略すると、ends があればその 24 時間後、無ければ公開から 30 日後になる。
  * 表示期間の判定はブラウザが行うので、期限切れを消すためのデプロイは要らない。
  *
@@ -47,6 +51,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
 const SOURCE_DIR = path.join(ROOT, 'announcements');
@@ -92,9 +97,11 @@ function localized(ja, en) {
 
 /**
  * 1 ファイルぶんを解析する。categoryIds を渡すとカテゴリの存在も確かめる。
+ * defaultPublished は published を省いたときに呼ぶ関数（ミリ秒を返す）。
+ * 渡さなければ published は必須になる。
  * 戻り値は lib/types.ts の Announcement。
  */
-function parseAnnouncement(id, source, categoryIds) {
+function parseAnnouncement(id, source, categoryIds, defaultPublished) {
   const text = source.replace(/\r\n/g, '\n');
   const match = text.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
   if (!match) throw new Error('先頭に --- で囲んだヘッダが無い');
@@ -114,12 +121,12 @@ function parseAnnouncement(id, source, categoryIds) {
   if (!LEVELS.includes(meta.level)) {
     throw new Error(`level は ${LEVELS.join(' / ')} のどれか: ${meta.level ?? '（無い）'}`);
   }
-  if (!meta.published) throw new Error('published が無い');
+  if (!meta.published && !defaultPublished) throw new Error('published が無い');
   if (meta.category && categoryIds && !categoryIds.includes(meta.category)) {
     throw new Error(`category が config/services.json に無い: ${meta.category}（あるのは ${categoryIds.join(', ')}）`);
   }
 
-  const published = parseTime(meta.published, 'published');
+  const published = meta.published ? parseTime(meta.published, 'published') : defaultPublished();
   const starts = meta.starts ? parseTime(meta.starts, 'starts') : undefined;
   const ends = meta.ends ? parseTime(meta.ends, 'ends') : undefined;
   if (starts !== undefined && ends !== undefined && ends < starts) {
@@ -149,6 +156,22 @@ function parseAnnouncement(id, source, categoryIds) {
   };
 }
 
+/** git が浅いクローンか。浅いと、最古のコミットで全ファイルが「追加された」ように見える */
+function isShallowRepository() {
+  return execFileSync('git', ['rev-parse', '--is-shallow-repository'], { cwd: ROOT, encoding: 'utf-8' }).trim() === 'true';
+}
+
+/** ファイルを追加したコミットの時刻。未コミットなら null */
+function firstCommitTime(relative) {
+  const out = execFileSync('git', ['log', '--diff-filter=A', '--format=%cI', '--', relative], {
+    cwd: ROOT,
+    encoding: 'utf-8',
+  }).trim();
+  if (!out) return null;
+  // 消して作り直したファイルは追加が複数回ある。いちばん新しい（先頭）を使う
+  return Date.parse(out.split('\n')[0]);
+}
+
 function main() {
   const categoryIds = JSON.parse(fs.readFileSync(SERVICES, 'utf-8')).categories.map((c) => c.id);
   const files = fs.existsSync(SOURCE_DIR)
@@ -158,10 +181,24 @@ function main() {
   const now = Date.now();
   const errors = [];
   const announcements = [];
+  let shallowChecked = false;
   for (const file of files.sort()) {
     const id = file.slice(0, -'.md'.length);
+    const relative = `announcements/${file}`;
+    const defaultPublished = () => {
+      if (!shallowChecked) {
+        if (isShallowRepository()) {
+          throw new Error('published を省くには git の履歴が要る（actions/checkout に fetch-depth: 0 を付ける）');
+        }
+        shallowChecked = true;
+      }
+      const committed = firstCommitTime(relative);
+      if (committed !== null) return committed;
+      console.log(`  ${relative} は未コミットなので、公開時刻を今にします（手元での確認用）`);
+      return now;
+    };
     try {
-      const item = parseAnnouncement(id, fs.readFileSync(path.join(SOURCE_DIR, file), 'utf-8'), categoryIds);
+      const item = parseAnnouncement(id, fs.readFileSync(path.join(SOURCE_DIR, file), 'utf-8'), categoryIds, defaultPublished);
       // 期限切れは載せない（ファイルは残してよい。履歴として git にも残る）
       if (Date.parse(item.expiresAt) > now) announcements.push(item);
     } catch (e) {
