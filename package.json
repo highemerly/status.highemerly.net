@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "node scripts/build-announcements.js",
+    "prebuild": "node scripts/verify-announcements.js --quiet && node scripts/build-announcements.js",
     "build": "next build",
     "start": "next start",
     "lint": "next lint"

@@ -94,6 +94,7 @@ write('public/data/status.v1.json', status);
 
 // お知らせは本番では announcements/*.md から scripts/build-announcements.js が作る。
 // 開発用に、段階（予定・対応中・復旧）と期間なしを 1 件ずつ作る。
+// 対応中のものは続報と状態の上書き（affects）、復旧したものは「--- 復旧」の続報を持つ。
 // `npm run build` は prebuild で本物に上書きするので、見た目の確認は `npm run dev` で行う
 const at = (hours) => new Date(Date.now() + hours * 3600 * 1000).toISOString();
 write('public/content/announcements.json', {
@@ -117,19 +118,32 @@ write('public/content/announcements.json', {
       level: 'incident',
       title: { ja: 'メディアが表示されない', en: 'Media not loading' },
       body: { ja: '原因を調べています。', en: 'We are investigating.' },
+      updates: [
+        {
+          at: at(-0.2),
+          body: { ja: 'ストレージの障害でした。切り替えています。', en: 'A storage failure. Switching over.' },
+        },
+      ],
       publishedAt: at(-0.5),
-      startsAt: at(-0.7),
+      startsAt: at(-0.5),
       expiresAt: at(24 * 30),
+      // 観測は正常でも「一部で問題」と表示される
+      affects: config.services.filter((s) => s.categoryId === config.categories[1]?.id).slice(0, 1).map((s) => s.id),
+      impact: 'degraded',
     },
     {
       id: 'dev-resolved',
       level: 'incident',
       title: '投稿の遅延',
-      body: '復旧しました。',
+      body: '投稿の反映が遅れています。',
+      updates: [{ at: at(-5), body: '復旧しました。', closes: true }],
       publishedAt: at(-6),
-      startsAt: at(-6.2),
+      startsAt: at(-6),
       endsAt: at(-5),
       expiresAt: at(19),
+      // 復旧後なので上書きは効かない
+      affects: ['handon-web'],
+      impact: 'down',
     },
     {
       id: 'dev-info',

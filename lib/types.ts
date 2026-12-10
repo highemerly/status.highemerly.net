@@ -74,6 +74,14 @@ export interface StatusPayload {
 
 export type AnnouncementLevel = 'info' | 'maintenance' | 'incident';
 
+/** 続報（本文中の `---` から先） */
+export interface AnnouncementUpdate {
+  at: string;
+  body?: Localized;
+  /** `--- 復旧` などで書かれた、期間を閉じる続報 */
+  closes?: boolean;
+}
+
 export interface Announcement {
   /** announcements/ のファイル名（拡張子を除く） */
   id: string;
@@ -88,6 +96,11 @@ export interface Announcement {
   endsAt?: string;
   /** この時刻で表示をやめる。ビルド時に既定値が入るので必ずある */
   expiresAt: string;
+  /** 古い順 */
+  updates?: AnnouncementUpdate[];
+  /** 期間中、状態を上書きするサービス id（カテゴリはビルド時に展開済み） */
+  affects?: string[];
+  impact?: 'degraded' | 'down';
 }
 
 export interface AnnouncementsPayload {
