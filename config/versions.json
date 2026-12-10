@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-10T09:40:43.377Z",
+  "updatedAt": "2026-12-10T23:58:56.648Z",
   "categories": {
     "handon-club": {
       "version": "5.0.0",
@@ -25,7 +25,14 @@
     },
     "hosteka": {
       "version": "2.1.8",
-      "imageTag": "2.1.8"
+      "imageTag": "2.1.8",
+      "release": {
+        "name": "v2.1.8",
+        "tag": "v2.1.8",
+        "url": "https://github.com/highemerly/hosteka/releases/tag/v2.1.8",
+        "publishedAt": "2026-12-08T15:17:29Z",
+        "exact": true
+      }
     },
     "shamezo": {
       "version": "1.7.6",
@@ -39,8 +46,15 @@
       }
     },
     "anypost": {
-      "version": "3.3.0",
-      "imageTag": "3.3.0"
+      "version": "3.4.0",
+      "imageTag": "3.4.0",
+      "release": {
+        "name": "v3.4.0",
+        "tag": "v3.4.0",
+        "url": "https://github.com/highemerly/anypost-web/releases/tag/v3.4.0",
+        "publishedAt": "2026-12-10T14:39:07Z",
+        "exact": true
+      }
     },
     "dominion": {
       "version": "2.13.3",
