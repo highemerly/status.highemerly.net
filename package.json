@@ -6,7 +6,9 @@
     "dev": "next dev",
     "prebuild": "node scripts/verify-announcements.js --quiet && node scripts/build-announcements.js",
     "build": "next build",
+    "postbuild": "rm -rf out/announcements/_none out/announcements/_none.html out/announcements/_none.txt",
     "start": "next start",
+    "preview": "node scripts/preview.js",
     "lint": "next lint"
   },
   "dependencies": {

@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
+  // お知らせのページの OGP（og:url）を絶対 URL にするため
+  metadataBase: new URL('https://status.highemerly.net'),
   title: 'サービス稼働状況 / Service Status',
   description: 'はんドンクラブほか各サービスの稼働状況',
   icons: { icon: '/favicon.svg' },

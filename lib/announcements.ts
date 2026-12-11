@@ -12,6 +12,23 @@ export function visibleAnnouncements(items: Announcement[], now: number): Announ
     .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 }
 
+/**
+ * お知らせのパーマリンク。ディレクトリ形式（/announcements/<id>/）にしないのは、
+ * S3（REST エンドポイント）がサブディレクトリの index.html を返さないため。
+ */
+export function announcementUrl(id: string): string {
+  return `/announcements/${id}.html`;
+}
+
+export const ARCHIVE_URL = '/announcements.html';
+
+/** 公開済みのお知らせ（過去のお知らせ一覧用）。期限切れも含める */
+export function publishedAnnouncements(items: Announcement[], now: number): Announcement[] {
+  return items
+    .filter((a) => Date.parse(a.publishedAt) <= now)
+    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+}
+
 export type AnnouncementPhase = 'scheduled' | 'ongoing' | 'ended';
 
 /** 期間を持つお知らせの段階。期間が無ければ null */

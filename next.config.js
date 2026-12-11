@@ -4,7 +4,7 @@ const nextConfig = {
   output: 'export',
 
   // Trailing slash
-  trailingSlash: true,
+  trailingSlash: false,
 
   // 画像最適化を無効化（静的エクスポート時）
   images: {

@@ -93,7 +93,7 @@ function write(relative, data) {
 write('public/data/status.v1.json', status);
 
 // お知らせは本番では announcements/*.md から scripts/build-announcements.js が作る。
-// 開発用に、段階（予定・対応中・復旧）と期間なしを 1 件ずつ作る。
+// 開発用に、段階（予定・対応中・復旧）と期間なし、期限切れを 1 件ずつ作る。
 // 対応中のものは続報と状態の上書き（affects）、復旧したものは「--- 復旧」の続報を持つ。
 // `npm run build` は prebuild で本物に上書きするので、見た目の確認は `npm run dev` で行う
 const at = (hours) => new Date(Date.now() + hours * 3600 * 1000).toISOString();
@@ -144,6 +144,17 @@ write('public/content/announcements.json', {
       // 復旧後なので上書きは効かない
       affects: ['handon-web'],
       impact: 'down',
+    },
+    // トップには出ず、過去のお知らせ（/announcements.html）にだけ出る
+    {
+      id: 'dev-expired',
+      level: 'maintenance',
+      title: { ja: 'サーバーの移設', en: 'Server migration' },
+      body: '作業は終わりました。',
+      publishedAt: at(-24 * 40),
+      startsAt: at(-24 * 38),
+      endsAt: at(-24 * 38 + 2),
+      expiresAt: at(-24 * 37),
     },
     {
       id: 'dev-info',

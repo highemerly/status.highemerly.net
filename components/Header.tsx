@@ -18,12 +18,15 @@ export function Header({
   theme,
   onThemeChange,
   dict,
+  description = true,
 }: {
   lang: Lang;
   onLangChange: (lang: Lang) => void;
   theme: ThemeChoice;
   onThemeChange: (theme: ThemeChoice) => void;
   dict: Dict;
+  /** サイトの説明文。トップ以外では省く */
+  description?: boolean;
 }) {
   const nextTheme = THEME_ORDER[(THEME_ORDER.indexOf(theme) + 1) % THEME_ORDER.length];
   const themeLabel = {
@@ -36,7 +39,7 @@ export function Header({
     <header>
       <div className="flex items-start justify-between gap-4">
         <h1 className="text-lg font-semibold tracking-tight sm:text-xl">
-          {dict.siteTitle}
+          <a href="/">{dict.siteTitle}</a>
         </h1>
 
         <div className="flex shrink-0 items-center gap-1.5">
@@ -88,9 +91,11 @@ export function Header({
         </div>
       </div>
 
-      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-fg-muted">
-        {dict.siteDescription}
-      </p>
+      {description && (
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-fg-muted">
+          {dict.siteDescription}
+        </p>
+      )}
     </header>
   );
 }

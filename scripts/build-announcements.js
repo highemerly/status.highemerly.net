@@ -6,7 +6,9 @@
  *
  *   node scripts/build-announcements.js
  *
- * 1 件 1 ファイル。ファイル名（拡張子を除く）が id になる。
+ * 1 件 1 ファイル。ファイル名（拡張子を除く）が id で、パーマリンク
+ * /announcements/<id>.html になる。URL に使うので英小文字・数字・ハイフンだけにする。
+ * 名前を変えるとリンクが切れる。
  * `_` で始まるファイルと README.md は読まない（雛形と説明用）。
  * 書き方の見本は announcements/_sample-*.md（掲載されないが、scripts/verify-announcements.js が毎回検証する）。
  *
@@ -62,6 +64,11 @@
  * expires を省略すると、ends があればその 24 時間後、無ければ最後の投稿から 30 日後になる。
  * 表示期間の判定はブラウザが行うので、期限切れを消すためのデプロイは要らない。
  *
+ * ■ 過去のお知らせ
+ * expires はトップページに出す期限で、過ぎても JSON には残す。過去のお知らせの一覧
+ * （/announcements.html）と各お知らせのページ（/announcements/<id>.html）が同じ JSON を
+ * ビルド時に読んで作られる。ファイルは消さない（消すとページも消え、リンクが切れる）。
+ *
  * 書き方の誤りはビルドを失敗させる。黙って載らないのがいちばん困るため。
  */
 
@@ -85,6 +92,14 @@ const DEFAULT_AFTER_ENDS = 24 * HOUR;
 const DEFAULT_AFTER_LAST_POST = 30 * 24 * HOUR;
 const EN_SEPARATOR = /^<!--\s*en\s*-->\s*$/m;
 const UPDATE_SEPARATOR = /^---(?:[ \t]+(.*?))?[ \t]*$/;
+
+/** ファイル名（id）は URL になる。大文字や日本語・空白はエンコードされて読めないので断る */
+const ID_PATTERN = /^[a-z0-9][a-z0-9_-]*$/;
+function checkId(id) {
+  if (!ID_PATTERN.test(id)) {
+    throw new Error(`ファイル名は英小文字・数字・ハイフンだけにする（URL になるため）。例: 2026-12-10-media.md`);
+  }
+}
 
 /** 時刻をミリ秒にする。タイムゾーンの無い書き方は日本時間とみなす */
 function parseTime(value, key) {
@@ -310,16 +325,24 @@ function blameTimes(relative) {
 
 function main() {
   const config = JSON.parse(fs.readFileSync(SERVICES, 'utf-8'));
-  const files = fs.existsSync(SOURCE_DIR)
-    ? fs.readdirSync(SOURCE_DIR).filter((f) => f.endsWith('.md') && !f.startsWith('_') && f !== 'README.md')
-    : [];
+  const list = (dir) =>
+    fs.existsSync(dir)
+      ? fs.readdirSync(dir).filter((f) => f.endsWith('.md') && !f.startsWith('_') && f !== 'README.md').sort()
+      : [];
+  // 手元の確認（scripts/preview.js）だけが、ダミーの置き場所をここに渡す。CI では使わない
+  const previewDir = process.env.ANNOUNCEMENTS_PREVIEW_DIR;
+  const files = [
+    ...list(SOURCE_DIR).map((file) => ({ file, dir: SOURCE_DIR })),
+    ...(previewDir ? list(previewDir).map((file) => ({ file, dir: previewDir })) : []),
+  ];
 
   const now = Date.now();
   const errors = [];
   const announcements = [];
-  for (const file of files.sort()) {
+  const seen = new Set();
+  for (const { file, dir } of files) {
     const id = file.slice(0, -'.md'.length);
-    const relative = `announcements/${file}`;
+    const relative = path.relative(ROOT, path.join(dir, file));
     const orNow = (ms, what) => {
       if (ms !== null) return ms;
       console.log(`  ${relative}: ${what}は未コミットなので、今の時刻にします（手元での確認用）`);
@@ -327,7 +350,10 @@ function main() {
     };
     let blame;
     try {
-      const item = parseAnnouncement(id, fs.readFileSync(path.join(SOURCE_DIR, file), 'utf-8'), {
+      checkId(id);
+      if (seen.has(id)) throw new Error(`同じファイル名が 2 つある: ${id}`);
+      seen.add(id);
+      const item = parseAnnouncement(id, fs.readFileSync(path.join(dir, file), 'utf-8'), {
         config,
         defaultPublished: () => orNow(firstCommitTime(relative), 'ファイル'),
         lineTime: (lineNo) => {
@@ -335,8 +361,8 @@ function main() {
           return orNow(blame(lineNo), `${lineNo} 行目`);
         },
       });
-      // 期限切れは載せない（ファイルは残してよい。書き方の見本として検証は続く）
-      if (Date.parse(item.expiresAt) > now) announcements.push(item);
+      // 期限切れも載せる。トップには出ないが、過去のお知らせとして残す
+      announcements.push(item);
     } catch (e) {
       errors.push(`${relative}: ${e.message}`);
     }
@@ -351,8 +377,9 @@ function main() {
   fs.mkdirSync(path.dirname(OUTPUT), { recursive: true });
   fs.writeFileSync(OUTPUT, JSON.stringify({ announcements }));
 
-  console.log(`お知らせ: ${files.length} ファイル中 ${announcements.length} 件を掲載対象にしました`);
-  for (const a of announcements) {
+  const current = announcements.filter((a) => Date.parse(a.expiresAt) > now);
+  console.log(`お知らせ: ${announcements.length} 件（うちトップに出る期間のもの ${current.length} 件）`);
+  for (const a of current) {
     const extra = [a.updates && `続報 ${a.updates.length} 件`, a.affects && `${a.impact}: ${a.affects.join(', ')}`]
       .filter(Boolean)
       .join(' / ');
@@ -362,4 +389,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { parseAnnouncement, parseTime };
+module.exports = { parseAnnouncement, parseTime, checkId };
