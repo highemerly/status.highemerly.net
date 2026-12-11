@@ -5,6 +5,8 @@ import { ServiceRow } from './ServiceRow';
 import { StatusBadge } from './StatusBadge';
 import { Timeline } from './Timeline';
 import { ExternalIcon } from './ExternalIcon';
+import { PhaseBadge } from './AnnouncementCard';
+import { announcementAnchor } from '@/lib/announcements';
 import {
   localized,
   mergeHistories,
@@ -14,6 +16,7 @@ import {
 } from '@/lib/status';
 import { fill, type Dict } from '@/lib/i18n';
 import type {
+  Announcement,
   Category,
   Lang,
   Service,
@@ -44,6 +47,8 @@ export function CategoryCard({
   services,
   payload,
   version,
+  announcements = [],
+  now,
   hours,
   lang,
   dict,
@@ -52,6 +57,9 @@ export function CategoryCard({
   services: Service[];
   payload: StatusPayload;
   version?: VersionEntry;
+  /** このサービスの対応中・実施中のお知らせ（lib/announcements.ts の ongoingFor） */
+  announcements?: Announcement[];
+  now: number;
   hours: RangeHours;
   lang: Lang;
   dict: Dict;
@@ -235,6 +243,27 @@ export function CategoryCard({
               </span>
             ))}
         </div>
+
+        {/*
+          状態がなぜそうなっているかを、上のお知らせへつなぐ。affects で上書きしていると
+          バッジは「一部で問題」なのにバーは緑なので、理由が無いと戸惑う。
+          閉じていても見えるよう、開閉の外に置く
+        */}
+        {announcements.length > 0 && (
+          <ul className="mt-2 space-y-1 pl-5">
+            {announcements.map((item) => (
+              <li key={item.id} className="text-sm">
+                <a href={`#${announcementAnchor(item.id)}`} className="group/link">
+                  <PhaseBadge item={item} now={now} dict={dict} className="mr-2" />
+                  <span className="group-hover/link:underline">{localized(item.title, lang)}</span>
+                  <span className="ml-1 text-fg-subtle" aria-hidden="true">
+                    →
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
 
         <div className="mt-3 pl-5">
           <Timeline

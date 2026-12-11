@@ -13,7 +13,7 @@ import { SectionHeading } from '@/components/SectionHeading';
 import { usePreferences } from '@/lib/usePreferences';
 import { getDict } from '@/lib/i18n';
 import { DEFAULT_RANGE, overallStatus, type RangeHours } from '@/lib/status';
-import { applyOverrides, visibleAnnouncements } from '@/lib/announcements';
+import { applyOverrides, ongoingFor, visibleAnnouncements } from '@/lib/announcements';
 import type {
   Announcement,
   AnnouncementsPayload,
@@ -94,6 +94,21 @@ export default function HomePage() {
     ? overallStatus(Object.values(shown.services).map((s) => s.status))
     : 'unknown';
 
+  // サマリーに並べる、問題のあるサービス。カードのバッジと同じ判定（カテゴリ単位）
+  const affected = useMemo(() => {
+    if (!shown || !config) return [];
+    return config.categories
+      .map((category) => ({
+        category,
+        status: overallStatus(
+          config.services
+            .filter((s) => s.categoryId === category.id)
+            .map((s) => shown.services[s.id]?.status ?? 'unknown')
+        ),
+      }))
+      .filter((c) => c.status === 'degraded' || c.status === 'down');
+  }, [shown, config]);
+
   const [contactBefore, contactAfter] = dict.contactNote.split('{name}');
 
   return (
@@ -132,6 +147,7 @@ export default function HomePage() {
                 <SectionHeading className="mb-2">{dict.currentStatus}</SectionHeading>
                 <OverallBanner
                   status={overall}
+                  affected={affected}
                   updatedAt={status.updatedAt}
                   lang={lang}
                   dict={dict}
@@ -153,20 +169,30 @@ export default function HomePage() {
                 </div>
 
                 <div className="space-y-3">
-                  {config.categories.map((category) => (
-                    <CategoryCard
-                      key={category.id}
-                      category={category}
-                      services={config.services.filter(
-                        (s) => s.categoryId === category.id
-                      )}
-                      payload={shown ?? status}
-                      version={versions[category.id]}
-                      hours={range}
-                      lang={lang}
-                      dict={dict}
-                    />
-                  ))}
+                  {config.categories.map((category) => {
+                    const services = config.services.filter(
+                      (s) => s.categoryId === category.id
+                    );
+                    return (
+                      <CategoryCard
+                        key={category.id}
+                        category={category}
+                        services={services}
+                        payload={shown ?? status}
+                        version={versions[category.id]}
+                        announcements={ongoingFor(
+                          announcements,
+                          category.id,
+                          services.map((s) => s.id),
+                          now
+                        )}
+                        now={now}
+                        hours={range}
+                        lang={lang}
+                        dict={dict}
+                      />
+                    );
+                  })}
                 </div>
               </section>
 

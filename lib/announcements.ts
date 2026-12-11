@@ -39,6 +39,29 @@ export function announcementPhase(item: Announcement, now: number): Announcement
   return 'ongoing';
 }
 
+/** トップのお知らせのカードの id。サービスのカードからここへ移動する */
+export function announcementAnchor(id: string): string {
+  return `announcement-${id}`;
+}
+
+/**
+ * サービス（カテゴリ）に関係する、いま対応中・実施中のお知らせ。
+ * category がそのカテゴリか、affects がその中のコンポーネントを含むもの。
+ * 予定のものは含めない（平常時もカードに出続けて、かえって目立たなくなる）
+ */
+export function ongoingFor(
+  items: Announcement[],
+  categoryId: string,
+  serviceIds: string[],
+  now: number
+): Announcement[] {
+  return items.filter(
+    (a) =>
+      announcementPhase(a, now) === 'ongoing' &&
+      (a.categoryId === categoryId || (a.affects ?? []).some((id) => serviceIds.includes(id)))
+  );
+}
+
 /** 最後に投稿された時刻（続報があればその最新） */
 export function lastPostedAt(item: Announcement): string {
   return item.updates?.length ? item.updates[item.updates.length - 1].at : item.publishedAt;
