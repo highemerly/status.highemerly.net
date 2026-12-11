@@ -4,6 +4,7 @@
 #
 # 最初は title と level と本文だけで出してよい。時刻はコミットした時刻になる
 # affects を書くと、復旧するまでそのサービスを「一部で問題」と表示する（停止なら impact: down）
+# affects か category を書くと、対応中はそのサービスのカードからこのお知らせへリンクされる
 title: メディアが表示されない
 level: incident
 affects: handon-media

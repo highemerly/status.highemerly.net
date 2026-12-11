@@ -2,6 +2,7 @@
 
 import { localized } from '@/lib/status';
 import {
+  announcementAnchor,
   announcementPhase,
   announcementUrl,
   lastPostedAt,
@@ -110,7 +111,10 @@ export function AnnouncementCard({
   const title = localized(item.title, lang);
 
   return (
-    <article className={`rounded-lg border border-l-4 border-line bg-surface px-4 py-3 ${border}`}>
+    <article
+      id={announcementAnchor(item.id)}
+      className={`scroll-mt-6 rounded-lg border border-l-4 border-line bg-surface px-4 py-3 ${border}`}
+    >
       {/* 狭い画面では日時を下に落とす。横並びのままだと見出しが不自然に折り返す */}
       <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
         <h3 className="text-sm font-medium">

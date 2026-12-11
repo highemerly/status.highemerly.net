@@ -2,7 +2,7 @@ import { StatusIcon } from './StatusIcon';
 import type { Dict } from '@/lib/i18n';
 import type { ServiceStatus } from '@/lib/types';
 
-const TONE: Record<ServiceStatus, string> = {
+export const BADGE_TONE: Record<ServiceStatus, string> = {
   up: 'bg-status-up/10 text-status-up',
   degraded: 'bg-status-degraded/15 text-status-degraded',
   down: 'bg-status-down/15 text-status-down',
@@ -55,7 +55,7 @@ export function StatusBadge({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full font-medium ${TONE[status]} ${
+      className={`inline-flex items-center gap-1.5 rounded-full font-medium ${BADGE_TONE[status]} ${
         large ? 'px-3.5 py-1.5 text-base' : 'px-2.5 py-1 text-sm'
       }`}
     >
