@@ -5,7 +5,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { parseAnnouncement } = require('./build-announcements');
+const { parseAnnouncement, checkId } = require('./build-announcements');
 
 // config/services.json の一部
 const CONFIG = {
@@ -188,6 +188,20 @@ fails('存在しないサービス', doc('title: x\nlevel: info\npublished: 2026
 fails('impact の綴り違い', doc('title: x\nlevel: info\npublished: 2026-12-10\naffects: handon-web\nimpact: partial'), /impact/);
 fails('affects 無しの impact', doc('title: x\nlevel: info\npublished: 2026-12-10\nimpact: down'), /affects と一緒/);
 fails('存在しないカテゴリ', doc('title: x\nlevel: info\npublished: 2026-12-10\ncategory: handon'), /category/);
+
+// --- 3b. ファイル名は URL になる -------------------------------------------------
+const idError = (id) => {
+  try {
+    checkId(id);
+    return null;
+  } catch (e) {
+    return e.message.includes('ファイル名') ? 'NG' : e.message;
+  }
+};
+check('ファイル名: 日付とハイフン', idError('2026-12-10-media'), null);
+check('ファイル名: 大文字は断る', idError('2026-12-10-Media'), 'NG');
+check('ファイル名: 日本語は断る', idError('2026-12-10-障害'), 'NG');
+check('ファイル名: 空白は断る', idError('2026-12-10 media'), 'NG');
 
 // --- 4. 見本（_sample-*.md）が本物の services.json で通る ------------------------
 // 見本は掲載されないので、ここで検証しないと形式が古くなっても気づけない。

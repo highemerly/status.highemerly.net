@@ -37,6 +37,7 @@ npm install
 node scripts/dev-data.js   # ダミーデータを public/ に生成（本番データは触らない）
 npm run dev                # http://localhost:3000
 npm run build              # 静的エクスポート（out/）
+npm run preview            # お知らせの確認。ダミー込みでビルドし http://localhost:4000 で配る
 
 node scripts/verify-schema.js                    # スキーマとマージロジックの検証
 node scripts/verify-announcements.js             # お知らせのファイル形式の検証
@@ -85,6 +86,21 @@ Discord → Lambda → S3 の旧構成は、書き込みが一度も成功しな
 お知らせの `affects` は、ブラウザが `applyOverrides()`（`lib/announcements.ts`）で
 `status.v1.json` の現在の状態に重ねる。Lambda も `data/` も触らない。
 履歴 `h` は観測値のまま書き換えない（何が起きたかの記録なので）。
+
+### お知らせのページは `.html` 付きの URL にする（`trailingSlash: false`）
+
+過去のお知らせ（`/announcements.html`）と個別ページ（`/announcements/<id>.html`）は、
+ビルド時に `content/announcements.json` を読んで静的に書き出す。
+CloudFront のオリジンは S3 の REST エンドポイントで、`/foo/` に `index.html` を返さない
+（403 になる）。`trailingSlash: true` に戻すと、トップ以外のページが開けなくなる。
+
+お知らせが 0 件だと `generateStaticParams` が空になり、`output: 'export'` のビルドが失敗する。
+そのため 0 件のときだけ `_none` を返し、`postbuild` で書き出しを消している。
+
+### お知らせのファイルは消さない
+
+`expires` はトップに出す期限で、過ぎても JSON とページは残る。ファイル名がパーマリンクなので、
+消したり名前を変えたりすると、障害時に貼った URL が切れる。
 
 ### CloudFront invalidation は使わない
 

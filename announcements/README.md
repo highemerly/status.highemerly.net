@@ -65,6 +65,7 @@ impact: down
 
 1. ブラウザで <https://github.com/highemerly/status.highemerly.net/tree/main/announcements> を開く
 2. **Add file → Create new file**。ファイル名は `2026-12-10-media.md` のように日付から始める
+   （英小文字・数字・ハイフンだけ。ファイル名がそのまま URL になる）
 3. 上の形を貼って書き換え、**Commit changes**（main に直接でよい）
 
 続報は、ファイルを開いて鉛筆アイコンで編集し、末尾に書き足してコミットする。
@@ -75,10 +76,20 @@ impact: down
 
 main へのコミット → Deploy（約 40 秒）→ CloudFront（最大 60 秒）。2 分以内に出る。
 
-## 消す
+## ページと URL
 
-普通は消さなくてよい。`expires`（省略時は `ends` の 24 時間後、`ends` も無ければ最後の投稿から 30 日後）を
-過ぎると自動で出なくなる。すぐ消したいときはファイルを削除してコミットする。
+1 件ごとにページができる。障害の連絡（Mastodon など）にはこの URL を貼る。
+
+- 個別ページ: `https://status.highemerly.net/announcements/<ファイル名>.html`
+- 過去のお知らせの一覧: <https://status.highemerly.net/announcements.html>
+
+## 消さない
+
+`expires`（省略時は `ends` の 24 時間後、`ends` も無ければ最後の投稿から 30 日後）を過ぎると
+トップから自動で消え、過去のお知らせに残る。消すためのコミットは要らない。
+
+**ファイルは消さず、名前も変えない。** 消すとページも消え、貼った URL が切れる。
+誤って出したものを取り下げるときだけ削除する。
 
 ## 書き方を誤ったとき
 
@@ -87,5 +98,15 @@ Deploy が失敗し、Actions の画面に原因（ファイル名と行）が�
 お知らせが黙って載らないことを防ぐため、意図的に失敗させている。
 
 手元で確かめるには `node scripts/build-announcements.js`。
+
+## 出す前に見た目を確かめる
+
+```
+npm run preview                  # 本物＋ダミー（予定・対応中・復旧・期限切れ・去年・予約投稿）
+npm run preview -- --no-dummies  # 本物だけ
+```
+
+http://localhost:4000 で、トップ・過去のお知らせ・個別ページを本番と同じ URL で開ける。
+コミット前のファイルも読む（時刻は今になる）。ダミーは `tmp/` に作るので、コミットされない。
 
 キーの一覧と細かい規則は [`scripts/build-announcements.js`](../scripts/build-announcements.js) の冒頭にある。

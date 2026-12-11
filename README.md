@@ -47,6 +47,16 @@ npm run dev                # http://localhost:3000
 `scripts/dev-data.js` は 48 時間分のダミー履歴（障害を数回含む）を作る。
 生成物は `.gitignore` 済みで、設定の正本は `config/services.json` のみ。
 
+お知らせの見た目は `npm run preview` で確かめる（`npm run dev` ではお知らせのページへのリンクが開けない）。
+
+```bash
+npm run preview                  # http://localhost:4000 本物（announcements/*.md）＋ダミー
+npm run preview -- --no-dummies  # 本物だけ。コミット前の書きかけもここで見られる
+```
+
+ダミーは今の時刻から逆算した md を `tmp/preview-announcements/` に作る（予定・対応中・復旧・期限切れ・去年・予約投稿）。
+本番と同じ `npm run build` を通し、`out/` を S3 と同じ振る舞い（`/foo/` は 403）で配る。
+
 ```bash
 npm run build              # 静的エクスポート（out/ に出力）
 node scripts/verify-schema.js   # スキーマとマージロジックの検証
@@ -205,7 +215,10 @@ main にコミットすると、Deploy が `scripts/build-announcements.js` で
   （git の履歴を読むので、Deploy は `fetch-depth: 0` で全履歴を取る）
 - `--- 復旧` / `--- 完了` で期間が閉じる。`starts` / `ends` があると「予定・実施中・終了」（障害なら「予定・対応中・復旧」）を出し分ける
 - **`affects` で状態を上書きできる**。期間中だけ、観測が正常でも「一部で問題」（`impact: down` なら「停止」）と表示する
-- **表示期間はブラウザが判定する**。`published` が未来なら予約投稿になり、`expires` を過ぎると消える。消すためのコミットは要らない
+- **表示期間はブラウザが判定する**。`published` が未来なら予約投稿になり、`expires` を過ぎるとトップから消える。消すためのコミットは要らない
+- **過去のお知らせは残る**。一覧（`/announcements.html`）と、1 件ずつのページ（`/announcements/<ファイル名>.html`）を
+  ビルド時に作る。障害の連絡では個別ページの URL を貼る（見出しと最新の続報が OGP に出る）。
+  ファイル名が URL になるので、ファイルは消さず、名前も変えない
 - **書き方を誤ると Deploy が失敗する**。黙って載らないことを防ぐため。失敗中は他の変更も反映されないので、すぐ直す
 - 見本（`_sample-*.md`）は掲載されないが、`npm run build` の前に `scripts/verify-announcements.js` が毎回検証する
 

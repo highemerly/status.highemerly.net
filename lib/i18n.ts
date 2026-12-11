@@ -29,6 +29,8 @@ const dict = {
     noData: 'データなし',
     openSite: 'サイトを開く',
     announcements: 'お知らせ',
+    archive: '過去のお知らせ',
+    archiveEmpty: 'お知らせはまだありません。',
     announcementPeriod: '{start} 〜 {end}',
     announcementPhase: {
       scheduled: '予定',
@@ -94,6 +96,8 @@ const dict = {
     noData: 'No data',
     openSite: 'Open site',
     announcements: 'Announcements',
+    archive: 'Past announcements',
+    archiveEmpty: 'No announcements yet.',
     announcementPeriod: '{start} – {end}',
     announcementPhase: {
       scheduled: 'Scheduled',
@@ -148,11 +152,25 @@ export function fill(template: string, values: Record<string, string | number>):
   return template.replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? ''));
 }
 
+/**
+ * 時刻の表示。withDate なら日付も付け、今年でなければ年も付ける
+ * （過去のお知らせでは年をまたぐため）
+ */
 export function formatTime(date: Date, lang: Lang, withDate = false): string {
+  const otherYear = date.getFullYear() !== new Date().getFullYear();
   return new Intl.DateTimeFormat(lang === 'ja' ? 'ja-JP' : 'en-GB', {
     ...(withDate ? { month: 'short', day: 'numeric' } : {}),
+    ...(withDate && otherYear ? { year: 'numeric' } : {}),
     hour: '2-digit',
     minute: '2-digit',
+  }).format(date);
+}
+
+/** 日付だけ（過去のお知らせ一覧の行頭） */
+export function formatDate(date: Date, lang: Lang): string {
+  return new Intl.DateTimeFormat(lang === 'ja' ? 'ja-JP' : 'en-GB', {
+    month: 'short',
+    day: 'numeric',
   }).format(date);
 }
 
