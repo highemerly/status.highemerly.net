@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-12T11:09:22.172Z",
+  "updatedAt": "2026-12-13T09:07:10.566Z",
   "categories": {
     "handon-club": {
       "version": "5.0.1",
@@ -13,13 +13,13 @@
       }
     },
     "hiyoko-club": {
-      "version": "2026.11.1",
-      "imageTag": "2026.11.1",
+      "version": "2026.12.0",
+      "imageTag": "2026.12.0",
       "release": {
-        "name": "2026.11.1",
-        "tag": "2026.11.1",
-        "url": "https://github.com/misskey-dev/misskey/releases/tag/2026.11.1",
-        "publishedAt": "2026-11-26T10:16:00Z",
+        "name": "2026.12.0",
+        "tag": "2026.12.0",
+        "url": "https://github.com/misskey-dev/misskey/releases/tag/2026.12.0",
+        "publishedAt": "2026-12-12T13:04:21Z",
         "exact": true
       }
     },
