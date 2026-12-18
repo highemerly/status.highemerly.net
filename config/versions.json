@@ -1,14 +1,14 @@
 {
-  "updatedAt": "2026-12-17T01:47:16.194Z",
+  "updatedAt": "2026-12-18T00:36:56.367Z",
   "categories": {
     "handon-club": {
-      "version": "5.0.2",
-      "imageTag": "5.0.2-20261215001713",
+      "version": "5.0.3",
+      "imageTag": "5.0.3-20261217214332",
       "release": {
-        "name": "v5.0.2",
-        "tag": "v5.0.2",
-        "url": "https://github.com/mastodon/mastodon/releases/tag/v5.0.2",
-        "publishedAt": "2026-12-14T17:27:13Z",
+        "name": "v5.0.3",
+        "tag": "v5.0.3",
+        "url": "https://github.com/mastodon/mastodon/releases/tag/v5.0.3",
+        "publishedAt": "2026-12-17T16:09:21Z",
         "exact": true
       }
     },
