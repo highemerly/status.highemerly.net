@@ -130,12 +130,15 @@ export function AnnouncementCard({
             title
           )}
         </h3>
-        <time
-          dateTime={latest}
-          className="order-first shrink-0 text-xs tabular-nums text-fg-subtle sm:order-none"
-        >
-          {formatTime(new Date(latest), lang, true)}
-        </time>
+        {/* トップで続報があるときは、すぐ下の投稿に同じ時刻が出るので省く */}
+        {!(latestOnly && posts.length > 0) && (
+          <time
+            dateTime={latest}
+            className="order-first shrink-0 text-xs tabular-nums text-fg-subtle sm:order-none"
+          >
+            {formatTime(new Date(latest), lang, true)}
+          </time>
+        )}
       </div>
       {meta && <p className="mt-1 text-xs tabular-nums text-fg-subtle">{meta}</p>}
 
