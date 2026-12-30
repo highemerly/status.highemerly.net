@@ -31,6 +31,7 @@ const dict = {
     openSite: 'サイトを開く',
     announcements: 'お知らせ',
     archive: '過去のお知らせ',
+    earlierUpdates: 'これまでの更新（{count}件）',
     archiveEmpty: 'お知らせはまだありません。',
     announcementPeriod: '{start} 〜 {end}',
     announcementPhase: {
@@ -99,6 +100,7 @@ const dict = {
     openSite: 'Open site',
     announcements: 'Announcements',
     archive: 'Past announcements',
+    earlierUpdates: 'Earlier updates ({count})',
     archiveEmpty: 'No announcements yet.',
     announcementPeriod: '{start} – {end}',
     announcementPhase: {

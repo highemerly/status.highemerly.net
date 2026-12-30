@@ -40,7 +40,7 @@ export function Announcements({
               now={now}
               lang={lang}
               dict={dict}
-              linkTitle
+              latestOnly
             />
           ))}
         </div>
