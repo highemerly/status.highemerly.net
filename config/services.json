@@ -144,7 +144,10 @@
     {
       "id": "handon-search",
       "name": "Search",
-      "prometheusQuery": "probe_http_status_code{endpoint='search', env='production', service='handon'}",
+      "prometheusQuery": [
+        "probe_http_status_code{endpoint='search', env='production', service='handon'}",
+        "kube_statefulset_status_replicas_ready{namespace='handon-prd', statefulset='elasticsearch'}"
+      ],
       "categoryId": "handon-club"
     },
     {
