@@ -76,8 +76,9 @@ interface Post {
 }
 
 /**
- * お知らせ 1 件。トップ・過去のお知らせ・個別ページで共通。
- * linkTitle なら見出しを個別ページへのリンクにする（個別ページ自身では付けない）。
+ * お知らせ 1 件。トップと個別ページで共通。
+ * latestOnly（トップ用）なら最新の投稿だけを出し、見出しと「これまでの更新」から個別ページへ送る。
+ * 続報が増えるとトップが縦に伸び、肝心のサービスの状態が下へ押し出されるため。
  */
 export function AnnouncementCard({
   item,
@@ -85,14 +86,14 @@ export function AnnouncementCard({
   now,
   lang,
   dict,
-  linkTitle = false,
+  latestOnly = false,
 }: {
   item: Announcement;
   categories: Category[];
   now: number;
   lang: Lang;
   dict: Dict;
-  linkTitle?: boolean;
+  latestOnly?: boolean;
 }) {
   const phase = announcementPhase(item, now);
   const { border } = announcementTone(item.level, phase);
@@ -106,6 +107,8 @@ export function AnnouncementCard({
   const posts: Post[] = item.updates?.length
     ? [{ at: item.publishedAt, body: item.body }, ...item.updates].reverse()
     : [];
+  const shown = latestOnly ? posts.slice(0, 1) : posts;
+  const earlier = posts.length - shown.length;
   const body = localized(item.body, lang);
   const latest = lastPostedAt(item);
   const title = localized(item.title, lang);
@@ -119,7 +122,7 @@ export function AnnouncementCard({
       <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
         <h3 className="text-sm font-medium">
           <PhaseBadge item={item} now={now} dict={dict} className="mr-2" />
-          {linkTitle ? (
+          {latestOnly ? (
             <a href={announcementUrl(item.id)} className="hover:underline">
               {title}
             </a>
@@ -138,7 +141,7 @@ export function AnnouncementCard({
 
       {posts.length > 0 ? (
         <ol className="mt-2 space-y-2 border-l border-line pl-3">
-          {posts.map((post, i) => {
+          {shown.map((post, i) => {
             const text = localized(post.body, lang);
             return (
               <li key={`${post.at}-${i}`}>
@@ -171,6 +174,13 @@ export function AnnouncementCard({
         body && (
           <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-fg-muted">{body}</p>
         )
+      )}
+      {earlier > 0 && (
+        <p className="mt-2 text-xs">
+          <a href={announcementUrl(item.id)} className="text-accent hover:underline">
+            {fill(dict.earlierUpdates, { count: String(earlier) })}
+          </a>
+        </p>
       )}
     </article>
   );
