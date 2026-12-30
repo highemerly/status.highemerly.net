@@ -34,6 +34,11 @@ export function SubPage({
           description={false}
         />
         <div className="mt-6">{children({ lang, dict, now })}</div>
+        <p className="mt-8 text-sm">
+          <a href="/" className="text-accent hover:underline">
+            {dict.backToTop}
+          </a>
+        </p>
       </div>
     </main>
   );

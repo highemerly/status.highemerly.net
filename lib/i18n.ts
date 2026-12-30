@@ -31,18 +31,23 @@ const dict = {
     openSite: 'サイトを開く',
     announcements: 'お知らせ',
     archive: '過去のお知らせ',
+    lastUpdated: '最終更新: {time}',
+    postedAt: '更新日時: {time}',
+    backToTop: 'トップページに戻る',
     earlierUpdates: 'これまでの更新（{count}件）',
     archiveEmpty: 'お知らせはまだありません。',
     announcementPeriod: '{start} 〜 {end}',
     announcementPhase: {
       scheduled: '予定',
       ongoing: '実施中',
+      monitoring: 'モニタリング中',
       ended: '終了',
     } as Record<AnnouncementPhase, string>,
     // 障害は「実施」ではないので言い分ける
     incidentPhase: {
       scheduled: '予定',
       ongoing: '対応中',
+      monitoring: 'モニタリング中',
       ended: '復旧',
     } as Record<AnnouncementPhase, string>,
     olderFirst: '古い',
@@ -100,17 +105,22 @@ const dict = {
     openSite: 'Open site',
     announcements: 'Announcements',
     archive: 'Past announcements',
+    lastUpdated: 'Last updated: {time}',
+    postedAt: 'Updated: {time}',
+    backToTop: 'Back to top page',
     earlierUpdates: 'Earlier updates ({count})',
     archiveEmpty: 'No announcements yet.',
     announcementPeriod: '{start} – {end}',
     announcementPhase: {
       scheduled: 'Scheduled',
       ongoing: 'In progress',
+      monitoring: 'Monitoring',
       ended: 'Completed',
     } as Record<AnnouncementPhase, string>,
     incidentPhase: {
       scheduled: 'Scheduled',
       ongoing: 'Ongoing',
+      monitoring: 'Monitoring',
       ended: 'Resolved',
     } as Record<AnnouncementPhase, string>,
     olderFirst: 'Older',
@@ -168,6 +178,27 @@ export function formatTime(date: Date, lang: Lang, withDate = false): string {
     hour: '2-digit',
     minute: '2-digit',
   }).format(date);
+}
+
+/**
+ * お知らせの日時。12 時間表記にし、日本時間で見ているときは JST を付ける
+ * （障害の連絡は別の時間帯の人にも貼られるので、どこの時刻かを明示する）
+ */
+export function formatAnnouncementTime(date: Date, lang: Lang): string {
+  const otherYear = date.getFullYear() !== new Date().getFullYear();
+  const day = new Intl.DateTimeFormat(lang === 'ja' ? 'ja-JP' : 'en-GB', {
+    month: 'short',
+    day: 'numeric',
+    ...(otherYear ? { year: 'numeric' } : {}),
+  }).format(date);
+  // 日本語でも本文の書き方に合わせて「9:30 PM」にする（ja-JP だと「午後9:30」になる）
+  const time = new Intl.DateTimeFormat('en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  }).format(date);
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return `${day} ${time}${zone === 'Asia/Tokyo' || zone === 'Japan' ? ' JST' : ''}`;
 }
 
 /** 日付だけ（過去のお知らせ一覧の行頭） */

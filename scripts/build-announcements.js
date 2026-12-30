@@ -45,11 +45,13 @@
  * `--- 2026-12-10 23:40` と書けば、その時刻を使う。
  * `--- 復旧`（`完了` `終了` も可）と書くと、その時刻が ends になる。ヘッダの ends より優先する
  * （予定より早く・遅く終わった実績を書くため）。
+ * `--- 監視中` と書くと、直ったが再発を警戒している段階として「モニタリング中」と表示する。
+ * その時刻で affects の上書きも終わる。再発したら `--- 対応中` で戻す（上書きも戻る）。
  * 英語は各続報の中で `<!-- en -->` から先に書く。
  *
  * ■ 状態の上書き（affects）
  * 観測は正常でも、期間中は affects のサービスを impact の状態として表示する。
- * 期間は starts（無ければ published）から ends（無ければ expires）まで。
+ * 期間は starts（無ければ published）から ends（無ければ expires）まで。`--- 監視中` の間は効かない。
  * 観測のほうが悪ければ観測を優先する。履歴のバー（観測値）は書き換えない。
  *
  * ■ 時刻
@@ -87,6 +89,9 @@ const KEYS = [
   'title', 'title_en', 'level', 'published', 'starts', 'ends', 'expires', 'category', 'affects', 'impact',
 ];
 const CLOSING_WORDS = ['復旧', '完了', '終了'];
+const MONITORING_WORD = '監視中';
+const REOPENING_WORD = '対応中';
+const STATE_WORDS = [...CLOSING_WORDS, MONITORING_WORD, REOPENING_WORD];
 const HOUR = 3600 * 1000;
 const DEFAULT_AFTER_ENDS = 24 * HOUR;
 const DEFAULT_AFTER_LAST_POST = 30 * 24 * HOUR;
@@ -206,7 +211,7 @@ function parseAnnouncement(id, source, ctx = {}) {
   let closedAt;
   const updates = sections.slice(1).map((section) => {
     let label = section.label;
-    const word = CLOSING_WORDS.find((w) => label === w || label.endsWith(` ${w}`));
+    const word = STATE_WORDS.find((w) => label === w || label.endsWith(` ${w}`));
     if (word) label = label.slice(0, -word.length).trim();
 
     let at;
@@ -221,13 +226,17 @@ function parseAnnouncement(id, source, ctx = {}) {
 
     const body = splitBody(section.lines);
     if (!body && !word) throw new Error(`${section.lineNo} 行目の続報に本文が無い`);
-    if (word) {
+    const closes = CLOSING_WORDS.includes(word);
+    if (closes) {
       if (closedAt !== undefined) throw new Error(`${CLOSING_WORDS.join('・')} は 1 回だけ書ける`);
       closedAt = at;
     }
-    return { at, body, closes: word ? true : undefined };
+    return { at, body, word, closes: closes || undefined };
   });
   updates.sort((a, b) => a.at - b.at);
+  // 監視中と対応中は何度でも行き来できる。最後に書いたほうが今の段階
+  const lastState = updates.filter((u) => u.word && !u.closes).at(-1);
+  const monitoringAt = lastState?.word === MONITORING_WORD ? lastState.at : undefined;
 
   const starts = meta.starts
     ? parseTime(meta.starts, 'starts')
@@ -261,6 +270,7 @@ function parseAnnouncement(id, source, ctx = {}) {
       : undefined,
     publishedAt: iso(published),
     startsAt: iso(starts),
+    monitoringAt: iso(monitoringAt),
     endsAt: iso(ends),
     expiresAt: iso(expires),
     affects,

@@ -29,13 +29,14 @@ export function publishedAnnouncements(items: Announcement[], now: number): Anno
     .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 }
 
-export type AnnouncementPhase = 'scheduled' | 'ongoing' | 'ended';
+export type AnnouncementPhase = 'scheduled' | 'ongoing' | 'monitoring' | 'ended';
 
 /** 期間を持つお知らせの段階。期間が無ければ null */
 export function announcementPhase(item: Announcement, now: number): AnnouncementPhase | null {
   if (!item.startsAt && !item.endsAt) return null;
   if (item.startsAt && now < Date.parse(item.startsAt)) return 'scheduled';
   if (item.endsAt && now >= Date.parse(item.endsAt)) return 'ended';
+  if (item.monitoringAt && now >= Date.parse(item.monitoringAt)) return 'monitoring';
   return 'ongoing';
 }
 
@@ -67,9 +68,12 @@ export function lastPostedAt(item: Announcement): string {
   return item.updates?.length ? item.updates[item.updates.length - 1].at : item.publishedAt;
 }
 
-/** affects の上書きが効いているか。starts（無ければ published）から ends（無ければ expires）まで */
+/**
+ * affects の上書きが効いているか。starts（無ければ published）から ends（無ければ expires）まで。
+ * モニタリング中は直っているので、観測をそのまま出す
+ */
 export function overrideActive(item: Announcement, now: number): boolean {
-  if (!item.affects?.length) return false;
+  if (!item.affects?.length || announcementPhase(item, now) === 'monitoring') return false;
   const from = Date.parse(item.startsAt ?? item.publishedAt);
   const to = Date.parse(item.endsAt ?? item.expiresAt);
   return from <= now && now < to;

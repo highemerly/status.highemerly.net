@@ -7,7 +7,7 @@
  *   npm run preview -- --port 4001
  *
  * ダミーは、今の時刻から逆算した時刻を書いた md を tmp/preview-announcements/ に作る
- * （予定・対応中・復旧・期限切れ・去年・予約投稿）。本物と同じ build-announcements.js を通るので、
+ * （予定・対応中・モニタリング中・復旧・期限切れ・去年・予約投稿）。本物と同じ build-announcements.js を通るので、
  * 書き方の誤りもここで分かる。tmp/ は .gitignore 済みで、コミットされることはない。
  *
  * まだコミットしていない announcements/*.md も読む（時刻は今になる）。
@@ -61,6 +61,21 @@ Images and videos may fail to load. We are investigating.
 ストレージの障害でした。切り替えています。
 <!-- en -->
 A storage failure. We are switching over.
+`,
+
+  // モニタリング中。affects は効かず、本文の URL はリンクになる
+  'preview-monitoring': `---
+title: （ダミー）検索が使えない
+level: incident
+published: ${at(-3 * HOUR)}
+category: handon-club
+affects: handon-search
+impact: down
+---
+検索が使えません。
+
+--- ${at(-20 * MIN)} 監視中
+検索は使えるようになりました。詳しくは https://status.vultr.com/#NRT をご覧ください。
 `,
 
   // 予定。始まると「実施中」になり、期間中は停止と表示される
