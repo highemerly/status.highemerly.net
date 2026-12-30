@@ -169,6 +169,16 @@ check('完了の実績がヘッダの ends より優先', explicit.endsAt, '2026
 check('カテゴリはサービスに展開する', explicit.affects, ['handon-web', 'handon-media']);
 check('impact: down', explicit.impact, 'down');
 
+// --- 2d. 監視中（モニタリング中） ------------------------------------------------
+const states = (body) =>
+  parseAnnouncement('mo', doc('title: x\nlevel: incident\npublished: 2026-12-10 18:00\naffects: handon-web', body), CTX);
+const monitoring = states('a\n--- 2026-12-10 19:00 監視中\nb');
+check('--- 監視中 の時刻。期間は閉じない', [monitoring.monitoringAt, monitoring.endsAt], ['2026-12-10T10:00:00.000Z', undefined]);
+check('監視中の続報は closes を持たない', monitoring.updates[0].closes, undefined);
+check('--- 対応中 で監視中を取り消す', states('a\n--- 2026-12-10 19:00 監視中\nb\n--- 2026-12-10 20:00 対応中\nc').monitoringAt, undefined);
+check('監視中のあと復旧で閉じる', states('a\n--- 2026-12-10 19:00 監視中\nb\n--- 2026-12-10 20:00 復旧\nc').endsAt, '2026-12-10T11:00:00.000Z');
+check('監視中のあとの普通の続報では監視中のまま', states('a\n--- 2026-12-10 19:00 監視中\nb\n--- 2026-12-10 20:00\nc').monitoringAt, '2026-12-10T10:00:00.000Z');
+
 // --- 3. 誤りはビルドを止める ------------------------------------------------
 fails('ヘッダが無い', 'title: x', /ヘッダが無い/);
 fails('既定値を渡さなければ published は必須', doc('title: x\nlevel: info'), /published が無い/);

@@ -18,7 +18,7 @@ const ENCODE: Record<ServiceStatus, string> = {
 /** 1 本のバーが何本の点をまとめるか */
 const MAX_BARS = 72;
 
-export const RANGE_HOURS = [1, 3, 12, 24, 48] as const;
+export const RANGE_HOURS = [3, 24, 48] as const;
 export type RangeHours = (typeof RANGE_HOURS)[number];
 export const DEFAULT_RANGE: RangeHours = 3;
 
@@ -53,7 +53,7 @@ export function sliceRange(history: string, hours: RangeHours, step: number): st
  * 履歴をバーに畳む。
  *
  * 48 時間 = 576 点をそのまま並べると 1 本が 1px 未満になって潰れるため、
- * 表示本数が収まるようにまとめる。1h / 3h は 1 本 = 5 分のまま。
+ * 表示本数が収まるようにまとめる。3h は 1 本 = 5 分のまま。
  */
 export function toBuckets(
   history: string,

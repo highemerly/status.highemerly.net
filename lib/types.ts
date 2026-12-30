@@ -94,6 +94,8 @@ export interface Announcement {
   /** 作業・障害の期間。片方だけのこともある */
   startsAt?: string;
   endsAt?: string;
+  /** `--- 監視中` と書かれた時刻。直ったが、再発を警戒している段階 */
+  monitoringAt?: string;
   /** この時刻で表示をやめる。ビルド時に既定値が入るので必ずある */
   expiresAt: string;
   /** 古い順 */
